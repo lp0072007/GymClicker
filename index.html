@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GymClicker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">💪 <span>Gym</span>Clicker</div>
+    <div class="top-trophies" title="Trophäen – jede nicht ausgegebene Trophäe erhöht deine Gains">
+      🏆 <b id="trophyCount">0</b> <small>Trophäen</small>
+    </div>
+    <div class="top-actions">
+      <span id="saveIndicator" class="save-indicator">Gespeichert ✓</span>
+      <button class="btn" id="btnSkillTree">🌳 <span class="hide-sm">Skill-Tree</span></button>
+      <button class="btn" id="btnTrophyShop">🏆 <span class="hide-sm">Trophäen-Shop</span></button>
+      <button class="btn" id="btnSave" title="Jetzt speichern">💾</button>
+      <button class="btn" id="btnSettings" title="Einstellungen">⚙️</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Linke Spalte: Statistik, Erfolge, Wiedergeburt -->
+    <aside class="panel left">
+      <section class="card prestige-box">
+        <h2>🔄 Wiedergeburt</h2>
+        <p id="prestigeInfo" class="muted"></p>
+        <div class="bar"><div id="prestigeBar" class="bar-fill gold"></div></div>
+        <button class="btn btn-gold btn-wide" id="btnPrestige">🔄 Wiedergeburt</button>
+      </section>
+
+      <section class="card">
+        <h2>Statistik</h2>
+        <dl id="stats" class="stats"></dl>
+      </section>
+
+      <section class="card">
+        <h2>Erfolge <span id="achCount" class="muted"></span></h2>
+        <div id="achievements" class="ach-grid"></div>
+        <p id="achBonus" class="muted small"></p>
+      </section>
+    </aside>
+
+    <!-- Mitte: Zähler & Athlet -->
+    <section class="center">
+      <div class="counter">
+        <div id="gainsCount" class="gains">0</div>
+        <div class="gains-label">Gains</div>
+        <div id="gpsCount" class="gps">0 pro Sekunde</div>
+      </div>
+
+      <div id="buffBar" class="buff" hidden></div>
+      <div id="competitionBox" class="competition" hidden></div>
+
+      <button id="clicker" class="clicker" aria-label="Trainieren">
+        <canvas id="gymBg" width="120" height="80"></canvas>
+        <canvas id="character" width="80" height="80"></canvas>
+      </button>
+
+      <div class="strength">
+        <div class="strength-head">
+          <span>Kraft-Level <b id="strLevel">0</b></span>
+          <span id="exerciseInfo" class="muted"></span>
+        </div>
+        <div class="bar"><div id="strBar" class="bar-fill"></div></div>
+        <small id="strNext" class="muted"></small>
+      </div>
+      <div id="clickPowerInfo" class="muted small"></div>
+    </section>
+
+    <!-- Rechte Spalte: Shop -->
+    <aside class="panel right">
+      <section class="card">
+        <h2>Upgrades</h2>
+        <div id="upgrades" class="upgrade-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="shop-head">
+          <h2>Gebäude</h2>
+          <div class="buy-amount">
+            <button data-buy="1">×1</button>
+            <button data-buy="10">×10</button>
+            <button data-buy="100">×100</button>
+            <button data-buy="max">Max</button>
+          </div>
+        </div>
+        <div id="buildings"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Schließen">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/format.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

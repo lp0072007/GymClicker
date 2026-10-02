@@ -1,0 +1,416 @@
+// Spiellogik: Berechnungen, Käufe, Wiedergeburt, Events.
+
+// Abgeleitete Werte – werden von recalc() aus dem Spielstand berechnet.
+const D = { gps: 0, gpsBase: 0, clickPower: 1, perBuilding: {}, trophyMult: 1, achMult: 1, strength: null };
+
+// Laufzeit-Zustand, der nicht gespeichert wird.
+const runtime = { buff: null, goldenIn: 0, golden: null, comp: null, achTimer: 0 };
+
+const hasUpgrade = id => state.upgrades.includes(id);
+const hasTU = id => state.trophyUpgrades.includes(id);
+const hasSkill = id => state.skills.includes(id);
+
+// Bein-Sachen sind mit "Skip Leg Day" gesperrt
+const legsLocked = () => hasSkill('legs_skip');
+const isLegLocked = item => !!item.legs && legsLocked();
+
+function legMode() {
+  if (hasSkill('legs_skip')) return 'chicken';
+  if (hasSkill('legs_love')) return 'big';
+  return 'normal';
+}
+
+// --- Kraft-Level (Athlet wird mit allen Klicks sehr langsam stärker) -------
+// Jedes Level schaltet den nächsten Schritt im Übungs-Zyklus frei:
+// Level 0 = Curls, 1 = Bankdrücken, 2 = Latzug, 3 = Beinpresse, 4 = Trizeps,
+// 5 = Muskeln wachsen (Posing), 6 = Curls mit mehr Muskeln, …
+// Skip Leg Day streicht die Beinpresse, Leg Day Lover fügt Kniebeugen hinzu.
+
+const STRENGTH_STEP = 60; // Level L braucht 60 × L² Wiederholungen insgesamt
+
+function exerciseCycle() {
+  if (hasSkill('legs_skip')) return EXERCISE_CYCLE.filter(e => e !== 'legpress');
+  if (hasSkill('legs_love')) return EXERCISE_CYCLE.flatMap(e => e === 'legpress' ? ['legpress', 'squat'] : [e]);
+  return EXERCISE_CYCLE;
+}
+
+function strengthInfo(points) {
+  const level = Math.floor(Math.sqrt(points / STRENGTH_STEP));
+  const cur = STRENGTH_STEP * level * level;
+  const next = STRENGTH_STEP * (level + 1) * (level + 1);
+  const cycle = exerciseCycle();
+  const n = cycle.length;
+  return {
+    level,
+    exercise: cycle[(level + 1) % n],
+    nextExercise: cycle[(level + 2) % n],
+    muscle: Math.floor((level + 1) / n),
+    progress: (points - cur) / (next - cur),
+    clicksToNext: Math.ceil((next - points) / strengthPerClick()),
+  };
+}
+
+function strengthPerClick() {
+  if (hasSkill('style_power')) return 2;
+  if (hasSkill('style_cardio')) return 0.75;
+  return 1;
+}
+
+// --- Berechnung -----------------------------------------------------------
+
+function recalc() {
+  const buildingMult = {};
+  for (const b of BUILDINGS) buildingMult[b.id] = 1;
+  let clickMult = 1, clickGpsPct = 0, globalMult = 1;
+
+  for (const id of state.upgrades) {
+    const u = UPGRADE_MAP[id];
+    if (!u || isLegLocked(u)) continue;
+    const e = u.effect;
+    if (e.type === 'building') buildingMult[e.target] *= e.mult;
+    else if (e.type === 'click') clickMult *= e.mult;
+    else if (e.type === 'clickGps') clickGpsPct += e.pct;
+    else if (e.type === 'global') globalMult *= e.mult;
+  }
+  if (hasTU('talent')) clickMult *= 3;
+
+  // Skill-Tree
+  let allBuildings = 1, legBuildings = 1;
+  if (hasSkill('legs_skip'))  clickMult *= 2;
+  if (hasSkill('legs_skip2')) clickGpsPct += 0.02;
+  if (hasSkill('legs_love'))  legBuildings *= 3;
+  if (hasSkill('legs_love2')) { legBuildings *= 2; globalMult *= 1.1; }
+  if (hasSkill('diet_bulk'))  { allBuildings *= 1.5; clickMult *= 0.75; }
+  if (hasSkill('diet_bulk2')) allBuildings *= 1.25;
+  if (hasSkill('diet_cut'))   { clickMult *= 2; allBuildings *= 0.9; }
+
+  D.trophyMult = 1 + state.trophies * (hasTU('legacy') ? 0.03 : 0.02);
+  D.achMult = 1 + 0.01 * state.achievements.length;
+  D.globalMult = globalMult * D.trophyMult * D.achMult;
+
+  let gps = 0;
+  for (const b of BUILDINGS) {
+    const legFactor = b.legs ? (legsLocked() ? 0 : legBuildings) : 1;
+    const per = b.gps * buildingMult[b.id] * allBuildings * legFactor * D.globalMult;
+    D.perBuilding[b.id] = per;
+    gps += per * state.buildings[b.id];
+  }
+  D.gpsBase = gps;
+  D.gps = gps * (runtime.buff ? runtime.buff.mult : 1);
+
+  D.strength = strengthInfo(state.strengthClicks);
+  const perLevel = hasSkill('style_power2') ? 0.06 : 0.03;
+  D.clickPower = clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult + D.gps * clickGpsPct;
+}
+
+function addGains(amount) {
+  state.gains += amount;
+  state.runEarned += amount;
+  state.allTimeEarned += amount;
+}
+
+// --- Klicken --------------------------------------------------------------
+
+function doClick() {
+  const amount = D.clickPower;
+  state.runClicks++;
+  state.allTimeClicks++;
+  state.strengthClicks += strengthPerClick();
+  state.clickEarned += amount;
+  addGains(amount);
+  if (runtime.comp && runtime.comp.phase === 'active') runtime.comp.clicks++;
+  recalc();
+  return amount;
+}
+
+// --- Gebäude --------------------------------------------------------------
+
+function costMult() {
+  return (hasTU('network') ? 0.9 : 1) * (hasSkill('diet_bulk2') ? 0.95 : 1);
+}
+
+function buildingCost(b, owned, n = 1) {
+  const g = COST_GROWTH;
+  return Math.ceil(b.baseCost * costMult() * Math.pow(g, owned) * (Math.pow(g, n) - 1) / (g - 1));
+}
+
+function maxAffordable(b) {
+  const g = COST_GROWTH;
+  const owned = state.buildings[b.id];
+  const first = b.baseCost * costMult() * Math.pow(g, owned);
+  let n = Math.floor(Math.log(state.gains * (g - 1) / first + 1) / Math.log(g));
+  while (n > 0 && buildingCost(b, owned, n) > state.gains) n--;
+  return Math.max(0, n);
+}
+
+function purchaseCount(b) {
+  return state.buyAmount === 'max' ? maxAffordable(b) : state.buyAmount;
+}
+
+function isBuildingVisible(b) {
+  return state.buildings[b.id] > 0 || state.runEarned >= b.baseCost * 0.4;
+}
+
+function buyBuilding(id) {
+  const b = BUILDING_MAP[id];
+  if (isLegLocked(b)) return false;
+  const n = purchaseCount(b);
+  if (n < 1) return false;
+  const cost = buildingCost(b, state.buildings[id], n);
+  if (state.gains < cost) return false;
+  state.gains -= cost;
+  state.buildings[id] += n;
+  recalc();
+  return true;
+}
+
+// --- Upgrades -------------------------------------------------------------
+
+function availableUpgrades() {
+  return UPGRADES
+    .filter(u => !hasUpgrade(u.id) && !isLegLocked(u) && u.unlock(state))
+    .sort((a, b) => a.cost - b.cost);
+}
+
+function buyUpgrade(id) {
+  const u = UPGRADE_MAP[id];
+  if (!u || hasUpgrade(id) || isLegLocked(u) || !u.unlock(state) || state.gains < u.cost) return false;
+  state.gains -= u.cost;
+  state.upgrades.push(id);
+  recalc();
+  return true;
+}
+
+// --- Wiedergeburt ---------------------------------------------------------
+// Trophäen insgesamt = ⌊ ∛(alle verdienten Gains / 1 Mio.) ⌋
+// → 1 Mio. = 1, 8 Mio. = 2, 1 Mrd. = 10, 1 Bio. = 100
+
+const PRESTIGE_BASE = 1e6;
+
+function prestigeTotalFor(allTime) {
+  return Math.floor(Math.cbrt(allTime / PRESTIGE_BASE));
+}
+
+function prestigeGain() {
+  return Math.max(0, prestigeTotalFor(state.allTimeEarned) - state.trophiesClaimed);
+}
+
+function prestigeProgress() {
+  const exact = Math.cbrt(state.allTimeEarned / PRESTIGE_BASE);
+  const nextTotal = Math.floor(exact) + 1;
+  return {
+    fraction: exact - Math.floor(exact),
+    remaining: Math.pow(nextTotal, 3) * PRESTIGE_BASE - state.allTimeEarned,
+  };
+}
+
+function doPrestige(resetSkills = false) {
+  const gain = prestigeGain();
+  if (gain < 1) return 0;
+  state.trophies += gain;
+  state.trophiesClaimed += gain;
+  state.prestigeCount++;
+  if (resetSkills) {
+    state.trophies += skillTrophiesSpent();
+    state.skills = [];
+  }
+
+  state.gains = 0;
+  state.runEarned = 0;
+  state.runClicks = 0;
+  state.runTime = 0;
+  state.upgrades = [];
+  for (const b of BUILDINGS) state.buildings[b.id] = 0;
+  runtime.buff = null;
+
+  applyStartBonuses();
+  recalc();
+  saveGame();
+  return gain;
+}
+
+function applyStartBonuses() {
+  if (hasTU('memory')) state.gains += 1000;
+  if (hasTU('regular')) state.buildings.partner += 10;
+}
+
+function buyTrophyUpgrade(id) {
+  const t = TU_MAP[id];
+  if (!t || hasTU(id) || state.trophies < t.cost) return false;
+  state.trophies -= t.cost;
+  state.trophyUpgrades.push(id);
+  recalc();
+  return true;
+}
+
+// --- Skill-Tree -----------------------------------------------------------
+
+function skillTrophiesSpent() {
+  return state.skills.reduce((sum, id) => sum + (SKILL_MAP[id] ? SKILL_MAP[id].cost : 0), 0);
+}
+
+// Die andere Seite desselben Asts ist schon gewählt
+function isSkillBlocked(k) {
+  return SKILLS.some(o => o.branch === k.branch && o.side !== k.side && hasSkill(o.id));
+}
+
+function skillStatus(k) {
+  if (hasSkill(k.id)) return 'owned';
+  if (isSkillBlocked(k)) return 'blocked';
+  if (k.requires && !hasSkill(k.requires)) return 'needs';
+  if (state.trophies < k.cost) return 'poor';
+  return 'available';
+}
+
+function buySkill(id) {
+  const k = SKILL_MAP[id];
+  if (!k || skillStatus(k) !== 'available') return false;
+  state.trophies -= k.cost;
+  state.skills.push(id);
+  recalc();
+  saveGame();
+  return true;
+}
+
+// --- Goldener Proteinriegel -----------------------------------------------
+
+function randomGoldenDelay() {
+  let delay = 180 + Math.random() * 240; // 3–7 Minuten
+  if (hasTU('lucky')) delay /= 2;
+  if (hasSkill('diet_cut')) delay /= 1.5;
+  return delay;
+}
+
+function tickGolden(dt) {
+  if (runtime.golden) {
+    runtime.golden.life -= dt;
+    if (runtime.golden.life <= 0) {
+      runtime.golden = null;
+      runtime.goldenIn = randomGoldenDelay();
+    }
+    return;
+  }
+  if (state.runEarned < 50) return;
+  runtime.goldenIn -= dt;
+  if (runtime.goldenIn <= 0) runtime.golden = { life: 13 };
+}
+
+function claimGolden() {
+  runtime.golden = null;
+  runtime.goldenIn = randomGoldenDelay();
+  state.goldenClicks++;
+  if (Math.random() < 0.5) {
+    const shredded = hasSkill('diet_cut2');
+    runtime.buff = { name: 'Pump', mult: shredded ? 10 : 7, timeLeft: shredded ? 100 : 77 };
+    recalc();
+    return `🍫 Pump! Alle Gains ×${runtime.buff.mult} für ${runtime.buff.timeLeft} Sekunden!`;
+  }
+  const bonus = Math.min(state.gains * 0.15, D.gpsBase * 900) + 13;
+  addGains(bonus);
+  return `🍫 Glückstreffer! +${fmt(bonus)} Gains`;
+}
+
+// --- Wettkämpfe (selten, bringen Trophäen) --------------------------------
+
+const COMP_NAMES = ['Stadtmeisterschaft', 'Landesmeisterschaft', 'Staatsmeisterschaft', 'Europameisterschaft', 'Weltmeisterschaft', 'Mr. Olympia'];
+const COMP_UNLOCK = 1e5;
+
+function randomCompDelay() {
+  return 20 * 60 + Math.random() * 20 * 60; // 20–40 Minuten
+}
+
+function tickCompetition(dt) {
+  const c = runtime.comp;
+  if (!c) {
+    if (state.allTimeEarned < COMP_UNLOCK) return;
+    state.competitionTimer -= dt;
+    if (state.competitionTimer <= 0) offerCompetition();
+    return;
+  }
+  c.timeLeft -= dt;
+  if (c.timeLeft > 0) return;
+
+  if (c.phase === 'offer') {
+    notify(`Die ${c.name} hat ohne dich stattgefunden.`);
+  } else if (c.clicks >= c.required) {
+    state.trophies += c.reward;
+    state.trophiesWon += c.reward;
+    state.competitionsWon++;
+    recalc();
+    notify(`🏆 Du hast die ${c.name} gewonnen! +${c.reward} ${c.reward === 1 ? 'Trophäe' : 'Trophäen'}`, 'gold');
+  } else {
+    state.competitionsLost++;
+    notify(`😤 Knapp verloren: ${c.clicks} / ${c.required} Wiederholungen. Nächstes Mal!`);
+  }
+  runtime.comp = null;
+  state.competitionTimer = randomCompDelay();
+}
+
+function offerCompetition() {
+  const tier = Math.min(Math.floor(state.prestigeCount / 2), COMP_NAMES.length - 1);
+  runtime.comp = {
+    phase: 'offer',
+    name: COMP_NAMES[tier],
+    required: Math.round((80 + 15 * tier) * (hasSkill('style_power') ? 1.25 : 1)),
+    duration: hasSkill('style_cardio') ? 30 : 20,
+    reward: 1 + tier + (hasTU('veteran') ? 1 : 0) + (hasSkill('style_cardio2') ? 1 : 0),
+    timeLeft: 60,
+    clicks: 0,
+  };
+  notify(`🏆 Neuer Wettkampf: ${runtime.comp.name}!`, 'gold');
+}
+
+function startCompetition() {
+  const c = runtime.comp;
+  if (!c || c.phase !== 'offer') return;
+  c.phase = 'active';
+  c.timeLeft = c.duration;
+  c.clicks = 0;
+}
+
+// --- Erfolge --------------------------------------------------------------
+
+function checkAchievements() {
+  let changed = false;
+  for (const a of ACHIEVEMENTS) {
+    if (!state.achievements.includes(a.id) && a.check(state, D)) {
+      state.achievements.push(a.id);
+      notify(`${a.icon} Erfolg freigeschaltet: ${a.name}`, 'achievement');
+      changed = true;
+    }
+  }
+  if (changed) recalc();
+}
+
+// --- Spielschleife --------------------------------------------------------
+
+function tick(dt) {
+  state.playTime += dt;
+  state.runTime += dt;
+  if (runtime.buff) {
+    runtime.buff.timeLeft -= dt;
+    if (runtime.buff.timeLeft <= 0) runtime.buff = null;
+  }
+  recalc();
+  addGains(D.gps * dt);
+  tickGolden(dt);
+  tickCompetition(dt);
+  runtime.achTimer -= dt;
+  if (runtime.achTimer <= 0) {
+    runtime.achTimer = 1;
+    checkAchievements();
+  }
+}
+
+const OFFLINE_MAX = 12 * 3600;
+
+function applyOfflineProgress() {
+  const maxTime = hasSkill('style_cardio2') ? 24 * 3600 : OFFLINE_MAX;
+  const elapsed = Math.min((Date.now() - state.lastSave) / 1000, maxTime);
+  if (elapsed < 60) return null;
+  recalc();
+  const rate = hasSkill('style_cardio') ? 1 : hasTU('discipline') ? 0.5 : 0.1;
+  const gained = D.gpsBase * elapsed * rate;
+  addGains(gained);
+  return { elapsed, gained, rate };
+}

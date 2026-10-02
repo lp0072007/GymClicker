@@ -1,2 +1,39 @@
 # GymClicker
-A incremental web Clicker game in the style of cookie clicker 
+An incremental web clicker game in the style of Cookie Clicker – with a gym theme.
+
+## Spielprinzip
+- **Klicken** = eine Wiederholung → bringt **💪 Gains**
+- **Gebäude** (Trainingspartner, Shake-Mixer, … Multiversum-Gym) produzieren Gains automatisch
+- **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
+- **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
+  Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** (Posing) → wieder Curls …
+- **🔄 Wiedergeburt**: Ab 1 Mio. verdienten Gains gibt es **🏆 Trophäen**. Jede nicht ausgegebene Trophäe gibt +2 % Gains, im Trophäen-Shop gibt es dauerhafte Boni
+- **🌳 Skill-Tree „Trainingsstil“**: Mit Trophäen wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Trophäen zurück)
+- **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
+- **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
+- **Erfolge**: Jeder bringt +1 % Gains
+
+## Starten
+Kein Build nötig – nur HTML, CSS und JavaScript.
+
+```bash
+python -m http.server 5173
+```
+
+Dann <http://localhost:5173> öffnen (oder `index.html` direkt im Browser öffnen).
+
+Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
+
+## Projektstruktur
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seitenaufbau |
+| `css/style.css` | Design |
+| `js/format.js` | Zahlenformatierung (1,23 Mio. usw.) |
+| `js/data.js` | **Alle Spielinhalte** – Gebäude, Upgrades, Trophäen-Shop, Erfolge (hier balancen!) |
+| `js/state.js` | Spielstand, Speichern/Laden, Export/Import |
+| `js/character.js` | Der Pixel-Art-Athlet und die Übungs-Szenen |
+| `js/background.js` | Animiertes Pixel-Gym im Hintergrund |
+| `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
+| `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
+| `js/main.js` | Start, Spielschleife, Autosave |

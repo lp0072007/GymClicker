@@ -1,0 +1,416 @@
+:root {
+  --bg: #111317;
+  --panel: #191c22;
+  --panel-2: #22262e;
+  --border: #2f343e;
+  --text: #e9ecf1;
+  --muted: #98a1b0;
+  --accent: #ff7a1a;
+  --accent-2: #ffb35c;
+  --gold: #ffd34d;
+  --danger: #ff5d5d;
+
+  --skin: #f1c08f;
+  --skin-outline: #b9824f;
+  --hair: #3b2a1a;
+  --shorts: #2f6fed;
+  --headband: #ff7a1a;
+  --steel: #9aa1ab;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* --- Buttons --- */
+.btn {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-gold { background: linear-gradient(180deg, #ffd34d, #f0a800); color: #2a1d00; border-color: #f0a800; }
+.btn-danger { background: #3a1717; border-color: var(--danger); color: #ffb3b3; }
+.btn-wide { width: 100%; margin-top: 10px; }
+
+/* --- Kopfzeile --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.logo { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: .04em; }
+.logo span { color: var(--accent); }
+.top-trophies { margin: 0 auto; font-size: 18px; color: var(--gold); }
+.top-trophies small { color: var(--muted); font-size: 12px; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.save-indicator { color: var(--muted); font-size: 12px; opacity: 0; }
+.save-indicator.show { animation: fadeInOut 2s; }
+
+/* --- Layout --- */
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) 1fr minmax(300px, 390px);
+}
+.panel {
+  overflow-y: auto;
+  padding: 14px;
+  background: var(--panel);
+}
+.panel.left { border-right: 1px solid var(--border); }
+.panel.right { border-left: 1px solid var(--border); }
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+/* --- Mitte --- */
+.center {
+  position: relative;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 122, 26, .12), transparent 60%);
+}
+.counter { text-align: center; }
+.gains { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 1; }
+.gains-label { color: var(--accent); font-weight: 800; text-transform: uppercase; letter-spacing: .2em; }
+.gps { color: var(--muted); margin-top: 4px; }
+
+/* Bühne: Pixel-Gym (120×80) hinten, Athlet (80×80) vorne – beide 4× hochskaliert */
+.clicker {
+  position: relative;
+  width: min(480px, 100%);
+  height: 320px;
+  margin: 16px 0 10px;
+  padding: 0;
+  overflow: hidden;
+  background: #16181d;
+  border: 3px solid #0b0c0f;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.clicker:focus-visible { outline: 2px dashed var(--accent); outline-offset: 4px; }
+#gymBg, #character {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+#gymBg { top: 0; width: 480px; height: 320px; }
+#character { bottom: 0; width: 320px; height: 320px; }
+.clicker .float { z-index: 2; }
+
+.float {
+  position: absolute;
+  pointer-events: none;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--accent-2);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+  animation: floatUp 1s ease-out forwards;
+}
+
+.strength { width: min(340px, 90%); }
+.strength-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+
+.bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
+.bar-fill.gold { background: linear-gradient(90deg, #f0a800, var(--gold)); }
+
+.buff {
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: rgba(255, 211, 77, .15);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.competition {
+  margin-top: 12px;
+  width: min(420px, 100%);
+  text-align: center;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--gold);
+  background: rgba(255, 211, 77, .08);
+  animation: pulse 1.6s infinite;
+}
+.competition p { margin: 8px 0; }
+.competition .btn { margin-bottom: 6px; }
+.comp-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--gold); }
+
+/* --- Statistik & Erfolge --- */
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 0; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; text-align: right; font-weight: 600; }
+
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.ach {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  opacity: .4;
+}
+.ach.got { opacity: 1; border-color: var(--gold); }
+
+.prestige-box { border-color: rgba(255, 211, 77, .5); }
+
+/* --- Shop --- */
+.shop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.shop-head h2 { margin: 0; }
+.buy-amount { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.buy-amount button {
+  background: var(--panel-2);
+  color: var(--muted);
+  border: none;
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.buy-amount button.active { background: var(--accent); color: #fff; }
+
+.building, .upgrade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  opacity: .5;
+  transition: opacity .15s, border-color .15s;
+}
+.building.affordable, .upgrade.affordable { opacity: 1; border-color: var(--accent); }
+.building.affordable:hover, .upgrade.affordable:hover { background: #2a2f39; }
+.building.mystery { opacity: .35; cursor: default; }
+.building.locked { opacity: .45; cursor: not-allowed; border-style: dashed; filter: grayscale(1); }
+.building.locked .b-cost { color: var(--muted); }
+
+.b-icon, .u-icon { font-size: 28px; width: 36px; text-align: center; flex-shrink: 0; }
+.b-main, .u-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.b-name, .u-name { font-weight: 700; }
+.b-cost { color: var(--accent-2); font-weight: 600; }
+.b-info, .u-desc { color: var(--muted); font-size: 12px; }
+.b-owned { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--muted); }
+.u-cost { color: var(--accent-2); font-weight: 600; white-space: nowrap; }
+.upgrade-list { max-height: 280px; overflow-y: auto; padding-right: 4px; }
+.upgrade { padding: 8px 10px; }
+.upgrade .u-icon { font-size: 22px; }
+
+/* --- Goldener Riegel --- */
+.golden-bar {
+  position: fixed;
+  z-index: 50;
+  font-size: 46px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 0 14px var(--gold));
+  animation: goldenFloat 2.4s ease-in-out infinite, popIn .4s;
+}
+
+/* --- Toasts --- */
+.toasts {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+  pointer-events: none;
+  width: min(420px, calc(100% - 32px));
+}
+.toast {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+  animation: slideUp .3s;
+  transition: opacity .4s;
+}
+.toast.gold, .toast.achievement { border-left-color: var(--gold); }
+.toast.out { opacity: 0; }
+
+/* --- Modal --- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .65);
+}
+.modal-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+.modal-card h2 { font-size: 20px; text-transform: none; letter-spacing: 0; }
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+.modal-card textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two-col ul { margin: 0; padding-left: 18px; color: var(--muted); }
+
+.modal-card.wide { width: min(1000px, 100%); }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+
+/* --- Skill-Tree --- */
+.tree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.branch { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.branch h3 { margin: 0 0 10px; text-align: center; }
+.branch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.connector { height: 14px; width: 2px; margin: -4px auto; background: var(--border); }
+.skill {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.skill small { color: var(--muted); flex: 1; }
+.skill .btn { font-size: 12px; padding: 6px 8px; }
+.skill-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.skill-icon { font-size: 22px; }
+.skill.owned { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.skill.available { border-color: var(--accent); }
+.skill.blocked { opacity: .35; filter: grayscale(1); }
+.skill.needs, .skill.poor { opacity: .7; }
+
+.tshop { display: flex; flex-direction: column; gap: 8px; }
+.tcard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.tcard.owned { border-color: var(--gold); }
+.tcard-icon { font-size: 26px; width: 36px; text-align: center; }
+.tcard-main { flex: 1; display: flex; flex-direction: column; }
+.tcard .btn { white-space: nowrap; }
+
+/* --- Animationen --- */
+@keyframes floatUp {
+  from { opacity: 1; transform: translate(-50%, -50%); }
+  to   { opacity: 0; transform: translate(-50%, calc(-50% - 70px)); }
+}
+@keyframes goldenFloat {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50%      { transform: translateY(-12px) rotate(8deg); }
+}
+@keyframes popIn { from { scale: 0; } to { scale: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fadeInOut { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 211, 77, .4); }
+  50%      { box-shadow: 0 0 0 8px rgba(255, 211, 77, 0); }
+}
+
+/* --- Handy / schmale Bildschirme --- */
+@media (max-width: 900px) {
+  body { overflow: auto; height: auto; }
+  .layout { grid-template-columns: 1fr; }
+  .center { order: -1; overflow: visible; }
+  .panel { overflow: visible; border: none !important; }
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .logo { font-size: 24px; }
+  .hide-sm, .save-indicator, .top-trophies small { display: none; }
+  .top-actions { gap: 4px; }
+  .top-actions .btn { padding: 6px 8px; }
+  .gains { font-size: 52px; }
+  .tree { grid-template-columns: 1fr; }
+}
+
+/* Schmale Handys: 3× statt 4× */
+@media (max-width: 520px) {
+  .clicker { height: 240px; }
+  #gymBg { width: 360px; height: 240px; }
+  #character { width: 240px; height: 240px; }
+}
