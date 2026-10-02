@@ -31,7 +31,7 @@
   </header>
 
   <main class="layout">
-    <!-- Linke Spalte: Statistik, Erfolge, Wiedergeburt -->
+    <!-- Linke Spalte: Wiedergeburt, Statistik -->
     <aside class="panel left">
       <section class="card prestige-box">
         <h2>🔄 Wiedergeburt</h2>
@@ -43,12 +43,6 @@
       <section class="card">
         <h2>Statistik</h2>
         <dl id="stats" class="stats"></dl>
-      </section>
-
-      <section class="card">
-        <h2>Erfolge <span id="achCount" class="muted"></span></h2>
-        <div id="achievements" class="ach-grid"></div>
-        <p id="achBonus" class="muted small"></p>
       </section>
     </aside>
 
@@ -97,11 +91,17 @@
       </section>
     </section>
 
-    <!-- Rechte Spalte: Upgrades -->
+    <!-- Rechte Spalte: Upgrades, Erfolge -->
     <aside class="panel right">
       <section class="card">
         <h2>Upgrades</h2>
         <div id="upgrades" class="upgrade-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Erfolge <span id="achCount" class="muted"></span></h2>
+        <div id="achievements" class="ach-grid"></div>
+        <p id="achBonus" class="muted small"></p>
       </section>
     </aside>
   </main>

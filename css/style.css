@@ -292,7 +292,8 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .b-name, .b-cost, .b-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .b-owned { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--muted); min-width: 2.2em; text-align: right; }
 .u-cost { color: var(--accent-2); font-weight: 600; white-space: nowrap; }
-.upgrade-list { max-height: calc(100vh - 170px); overflow-y: auto; padding-right: 4px; }
+/* Platz lassen, damit die Erfolge darunter noch zu sehen sind */
+.upgrade-list { max-height: calc(100vh - 420px); min-height: 160px; overflow-y: auto; padding-right: 4px; }
 .upgrade { padding: 8px 10px; }
 .upgrade .u-icon { font-size: 22px; }
 
