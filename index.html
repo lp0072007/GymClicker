@@ -55,13 +55,15 @@
         <div id="gpsCount" class="gps">0 pro Sekunde</div>
       </div>
 
-      <div id="buffBar" class="buff" hidden></div>
-      <div id="competitionBox" class="competition" hidden></div>
-
-      <button id="clicker" class="clicker" aria-label="Trainieren">
-        <canvas id="gymBg" width="120" height="80"></canvas>
-        <canvas id="character" width="80" height="80"></canvas>
-      </button>
+      <!-- Bühne: Pump-Anzeige und Wettkampf liegen über dem Gym, damit nichts verrutscht -->
+      <div class="stage" id="stage">
+        <button id="clicker" class="clicker" aria-label="Trainieren">
+          <canvas id="gymBg" width="120" height="80"></canvas>
+          <canvas id="character" width="80" height="80"></canvas>
+        </button>
+        <div id="competitionBox" class="competition" hidden></div>
+        <div id="buffBar" class="buff" hidden></div>
+      </div>
 
       <div class="strength">
         <div class="strength-head">
@@ -69,9 +71,12 @@
           <span id="exerciseInfo" class="muted"></span>
         </div>
         <div class="bar"><div id="strBar" class="bar-fill"></div></div>
-        <small id="strNext" class="muted"></small>
+        <div class="strength-foot small muted">
+          <span id="strNext"></span>
+          <span id="strRemain"></span>
+        </div>
+        <div id="clickPowerInfo" class="muted small"></div>
       </div>
-      <div id="clickPowerInfo" class="muted small"></div>
 
       <section class="card buildings-card">
         <div class="shop-head">

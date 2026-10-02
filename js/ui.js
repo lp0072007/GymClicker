@@ -5,7 +5,7 @@ const UI = { buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, lev
 
 function initUI() {
   buildBuildingRows();
-  startGymBackground($('gymBg'));
+  startGymBackground($('gymBg'), $('stage'));
 
   const clicker = $('clicker');
   clicker.addEventListener('click', onClickerClick);
@@ -256,9 +256,10 @@ function renderStrength() {
   $('strLevel').textContent = s.level;
   $('exerciseInfo').textContent = `${ex.icon} ${ex.name}` + (ex.kg ? ` · ${fmtKg(ex.kg(s.muscle))}` : '');
   $('strBar').style.width = (s.progress * 100).toFixed(1) + '%';
-  $('strNext').textContent = (s.nextExercise === 'posing'
+  $('strNext').textContent = s.nextExercise === 'posing'
     ? 'Als Nächstes: Muskeln wachsen 💪'
-    : `Als Nächstes: ${EXERCISES[s.nextExercise].name}`) + ` · noch ${fmt(s.clicksToNext)} Wiederholungen`;
+    : `Als Nächstes: ${EXERCISES[s.nextExercise].name}`;
+  $('strRemain').textContent = `noch ${fmt(s.clicksToNext)} Wdh.`;
 
   const levelKey = `${s.exercise}|${s.muscle}`;
   if (UI.levelKey !== null && levelKey !== UI.levelKey) {
@@ -288,6 +289,7 @@ function renderCompetition() {
   // Struktur nur beim Phasenwechsel neu bauen, damit der Button klickbar bleibt
   if (UI.compPhase !== c.phase) {
     UI.compPhase = c.phase;
+    el.classList.toggle('active', c.phase === 'active'); // während des Wettkampfs gehen Klicks durch zum Gym
     const trophies = `${c.reward} ${c.reward === 1 ? 'Trophäe' : 'Trophäen'}`;
     el.innerHTML = c.phase === 'offer'
       ? `<div class="comp-title">🏆 ${c.name}</div>
@@ -313,7 +315,7 @@ function renderPrestige() {
   $('prestigeInfo').innerHTML = (gain >= 1
     ? `Du würdest <b>${fmt(gain)} 🏆</b> erhalten.`
     : 'Noch keine Trophäe bereit.') +
-    `<br><span class="small">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>`;
+    `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>`;
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
   $('btnPrestige').disabled = gain < 1;
 }
@@ -333,16 +335,16 @@ function renderAchievements() {
 function renderStats() {
   const totalBuildings = BUILDINGS.reduce((sum, b) => sum + state.buildings[b.id], 0);
   const rows = [
-    ['Gains (diese Runde)', fmt(state.runEarned)],
-    ['Gains (insgesamt)', fmt(state.allTimeEarned)],
-    ['Wiederholungen', fmt(state.runClicks)],
-    ['Wiederholungen gesamt', fmt(state.allTimeClicks)],
-    ['Durch Klicks verdient', fmt(state.clickEarned)],
+    ['Gains (Runde)', fmt(state.runEarned)],
+    ['Gains (gesamt)', fmt(state.allTimeEarned)],
+    ['Wdh. (Runde)', fmt(state.runClicks)],
+    ['Wdh. (gesamt)', fmt(state.allTimeClicks)],
+    ['Durch Klicks', fmt(state.clickEarned)],
     ['Gebäude', fmt(totalBuildings)],
     ['Wiedergeburten', fmt(state.prestigeCount)],
     ['Trophäen-Bonus', `+${fmt((D.trophyMult - 1) * 100, 1)} %`],
     ['Goldene Riegel', fmt(state.goldenClicks)],
-    ['Wettkämpfe gewonnen', fmt(state.competitionsWon)],
+    ['Wettkämpfe gew.', fmt(state.competitionsWon)],
     ['Rundenzeit', fmtTime(state.runTime)],
     ['Spielzeit', fmtTime(state.playTime)],
   ];

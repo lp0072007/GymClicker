@@ -18,6 +18,7 @@
   --steel: #9aa1ab;
 }
 
+:root { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -28,15 +29,25 @@ body {
   color: var(--text);
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 14px;
+  /* Alle Ziffern gleich breit – sonst wackeln Texte, wenn sich Zahlen ändern */
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
+/* --- Scrollbalken: dünn, dunkel, abgerundet --- */
+* { scrollbar-width: thin; scrollbar-color: #3a4150 transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #3a4150; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
 h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; }
 h3 { font-size: 14px; margin: 18px 0 6px; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
+.nowrap { white-space: nowrap; }
 
 /* --- Buttons --- */
 .btn {
@@ -111,12 +122,13 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .gains-label { color: var(--accent); font-weight: 800; text-transform: uppercase; letter-spacing: .2em; }
 .gps { color: var(--muted); margin-top: 4px; }
 
-/* Bühne: Pixel-Gym (120×80) hinten, Athlet (80×80) vorne – beide 4× hochskaliert */
+/* Bühne: Pixel-Gym hinten (Breite passt sich an), Athlet (80×80) vorne – beide 4× hochskaliert */
+.stage { position: relative; width: 100%; max-width: 1200px; margin: 16px 0 10px; }
 .clicker {
   position: relative;
-  width: min(480px, 100%);
+  display: block;
+  width: 100%;
   height: 320px;
-  margin: 16px 0 10px;
   padding: 0;
   overflow: hidden;
   background: #16181d;
@@ -135,7 +147,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-#gymBg { top: 0; width: 480px; height: 320px; }
+#gymBg { top: 0; } /* Größe setzt background.js passend zur Bühnenbreite */
 #character { bottom: 0; width: 320px; height: 320px; }
 .clicker .float { z-index: 2; }
 
@@ -149,40 +161,53 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   animation: floatUp 1s ease-out forwards;
 }
 
-.strength { width: min(340px, 90%); }
-.strength-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.strength { width: min(460px, 100%); }
+.strength-head, .strength-foot { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.strength-head { margin-bottom: 6px; }
+#clickPowerInfo { text-align: center; margin-top: 4px; }
 
 .bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin: 6px 0; }
 .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
 .bar-fill.gold { background: linear-gradient(90deg, #f0a800, var(--gold)); }
 
+/* Pump-Anzeige und Wettkampf schweben über dem Gym, statt die Seite zu verschieben */
+.buff, .competition {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
 .buff {
-  margin-top: 10px;
+  bottom: 12px;
   padding: 6px 14px;
   border-radius: 99px;
-  background: rgba(255, 211, 77, .15);
+  background: rgba(30, 24, 6, .9);
   border: 1px solid var(--gold);
   color: var(--gold);
   font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .competition {
-  margin-top: 12px;
-  width: min(420px, 100%);
+  top: 12px;
+  width: min(420px, calc(100% - 24px));
   text-align: center;
-  padding: 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   border: 2px solid var(--gold);
-  background: rgba(255, 211, 77, .08);
+  background: rgba(17, 19, 23, .92);
   animation: pulse 1.6s infinite;
 }
+/* Während des Wettkampfs gehen die Klicks durch die Anzeige hindurch aufs Gym */
+.competition.active { pointer-events: none; }
 .competition p { margin: 8px 0; }
 .competition .btn { margin-bottom: 6px; }
 .comp-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--gold); }
 
 /* --- Statistik & Erfolge --- */
-.stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 0; }
-.stats dt { color: var(--muted); }
+.stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; margin: 0; }
+.stats dt { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stats dd { margin: 0; text-align: right; font-weight: 600; }
 
 .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
@@ -235,7 +260,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 /* Gebäude: links Infos, rechts die Vitrine mit den gekauften Gebäuden */
 .building {
   display: grid;
-  grid-template-columns: 250px 1fr;
+  grid-template-columns: 290px 1fr;
   gap: 10px;
   padding: 8px;
 }
@@ -249,7 +274,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-.buildings-card { width: min(820px, 100%); margin-top: 18px; }
+.buildings-card { width: 100%; max-width: 1200px; margin-top: 18px; }
 .building.affordable, .upgrade.affordable { opacity: 1; border-color: var(--accent); }
 .building.affordable:hover, .upgrade.affordable:hover { background: #2a2f39; }
 .building.mystery { opacity: .35; cursor: default; }
@@ -261,7 +286,9 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .b-name, .u-name { font-weight: 700; }
 .b-cost { color: var(--accent-2); font-weight: 600; }
 .b-info, .u-desc { color: var(--muted); font-size: 12px; }
-.b-owned { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--muted); }
+/* Gebäude-Texte bleiben einzeilig, damit die Zeilen nicht springen, wenn Zahlen länger werden */
+.b-name, .b-cost, .b-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-owned { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--muted); min-width: 2.2em; text-align: right; }
 .u-cost { color: var(--accent-2); font-weight: 600; white-space: nowrap; }
 .upgrade-list { max-height: calc(100vh - 170px); overflow-y: auto; padding-right: 4px; }
 .upgrade { padding: 8px 10px; }
@@ -436,6 +463,5 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 /* Schmale Handys: 3× statt 4× */
 @media (max-width: 520px) {
   .clicker { height: 240px; }
-  #gymBg { width: 360px; height: 240px; }
   #character { width: 240px; height: 240px; }
 }
