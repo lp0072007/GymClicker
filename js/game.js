@@ -240,32 +240,51 @@ function prestigeProgress() {
   };
 }
 
-// ⭐ Erfahrung: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen –
-// und ist die Währung für den Skill-Tree. Der Bonus zählt alle je verdiente Erfahrung, Ausgeben kostet also nichts.
-// 1 Mio. Gains in der Runde = 1 Punkt, 10 Mio. = 2, 100 Mio. = 3 … (unter 1 Mio. gibt's nichts,
-// damit man nicht einfach ständig neu starten kann)
+// ⭐ Erfahrung: gibt es schon WÄHREND der Runde, sobald man ein Ziel erreicht – danach wird das
+// nächste Ziel größer (×4). 1. ⭐ bei 1 Mio. Gains in der Runde, 2. bei 4 Mio., 3. bei 16 Mio. …
+// Nach einer Wiedergeburt fangen die Ziele wieder bei 1 Mio. an.
+// Erfahrung macht dauerhaft schneller (+1 % je je verdienter ⭐) und ist die Währung für den Skill-Tree.
 const XP_MIN = 1e6;
+const XP_STEP = 4;
 const XP_BONUS = 0.01; // +1 % Gains je Punkt
 
-function experienceGain() {
-  return state.runEarned >= XP_MIN ? Math.floor(Math.log10(state.runEarned / XP_MIN)) + 1 : 0;
+// Gains in dieser Runde, die man für die n-te ⭐ der Runde braucht (n = 0 → erste)
+function xpThreshold(n) {
+  return XP_MIN * Math.pow(XP_STEP, n);
+}
+
+function xpProgress() {
+  const n = state.xpMilestonesRun;
+  const from = n === 0 ? 0 : xpThreshold(n - 1);
+  const to = xpThreshold(n);
+  return { next: to, fraction: Math.min(1, Math.max(0, (state.runEarned - from) / (to - from))) };
+}
+
+function checkXpMilestones() {
+  while (state.runEarned >= xpThreshold(state.xpMilestonesRun)) {
+    state.xpMilestonesRun++;
+    state.experience++;
+    state.experienceTotal++;
+    recalc();
+    notify(`⭐ +1 Erfahrung! Nächste bei ${fmt(xpThreshold(state.xpMilestonesRun))} Gains in dieser Runde`, 'gold');
+    Sound.achievement();
+  }
 }
 
 // Die Wiedergeburt läuft in zwei Schritten:
-// 1. startRebirth(): Trophäen & Erfahrung gutschreiben, Runde zurücksetzen → danach kann man einkaufen
+// 1. startRebirth(): Trophäen gutschreiben, Runde zurücksetzen → danach kann man einkaufen
 // 2. finishRebirth(): Start-Boni anwenden und neue Runde beginnen
-// Wiedergeburt geht immer – ohne Trophäen oder Erfahrung lohnt sie sich nur nicht.
+// Wiedergeburt geht immer – ohne Trophäen und ohne ⭐ in der Runde lohnt sie sich nur nicht.
 
 function startRebirth() {
   const gain = prestigeGain();
-  const xp = experienceGain();
+  const xp = state.xpMilestonesRun; // ⭐ dieser Runde – schon gutgeschrieben, nur zur Anzeige
   state.trophies += gain;
   state.trophiesClaimed += gain;
-  state.experience += xp;
-  state.experienceTotal += xp;
   if (gain >= 1) state.prestigeCount++; // zählt für Erfolge & Wettkampf-Stufe nur, wenn es Trophäen gab
   if (gain === 0 && xp === 0) state.pointlessRebirths++;
   state.rebirths++;
+  state.xpMilestonesRun = 0;
 
   state.gains = 0;
   state.runEarned = 0;
@@ -552,6 +571,7 @@ function tick(dt) {
   state.strengthClicks += passiveRepsPerSecond() * strengthPerClick() * dt;
   recalc();
   addGains(D.gps * dt);
+  checkXpMilestones();
   tickGolden(dt);
   tickCompetition(dt);
   runtime.achTimer -= dt;

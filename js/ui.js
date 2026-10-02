@@ -423,14 +423,19 @@ function renderCompetition() {
 
 function renderPrestige() {
   const gain = prestigeGain();
-  const xp = experienceGain();
+  const xp = state.xpMilestonesRun;
   const prog = prestigeProgress();
+  const xpProg = xpProgress();
   $('prestigeInfo').innerHTML =
-    `<span class="nowrap">Du würdest <b>${fmt(gain)} 🏆</b> + <b>${fmt(xp)} ⭐</b> erhalten.</span>` +
-    `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>` +
-    `<br><span class="small nowrap">⭐ Erfahrung gesamt: ${fmt(state.experienceTotal)} (+${fmt(state.experienceTotal * XP_BONUS * 100)} % Gains)</span>`;
+    `<span class="nowrap">Du würdest <b>${fmt(gain)} 🏆</b> erhalten.</span>` +
+    `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>`;
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
-  // Wiedergeburt geht immer – golden wird der Button, sobald es Trophäen oder Erfahrung gibt
+  $('xpInfo').innerHTML =
+    `<span class="nowrap">⭐ In dieser Runde: <b>${fmt(xp)}</b></span>` +
+    `<br><span class="small nowrap">Nächste ⭐ bei ${fmt(xpProg.next)} Gains (Runde)</span>` +
+    `<br><span class="small nowrap">Gesamt ${fmt(state.experienceTotal)} ⭐ → +${fmt(state.experienceTotal * XP_BONUS * 100)} % Gains</span>`;
+  $('xpBar').style.width = (xpProg.fraction * 100).toFixed(1) + '%';
+  // Wiedergeburt geht immer – golden wird der Button, sobald es Trophäen gibt oder man in der Runde ⭐ gesammelt hat
   $('btnPrestige').classList.toggle('btn-gold', gain >= 1 || xp >= 1);
 }
 
@@ -672,20 +677,19 @@ function themePreviewURL(id) {
 // Schritt 1: Bestätigen – geht immer, warnt aber, wenn es weder Trophäen noch Erfahrung gibt
 function openPrestige() {
   const gain = prestigeGain();
-  const xp = experienceGain();
+  const xp = state.xpMilestonesRun;
   const prog = prestigeProgress();
   const worth = gain >= 1 || xp >= 1;
-  const xpText = `<b>+${fmt(xp)} ⭐ Erfahrung</b> (dauerhaft +${fmt(xp * XP_BONUS * 100)} % Gains)`;
+  const xpText = xp >= 1 ? ` In dieser Runde hast du schon <b>${fmt(xp)} ⭐</b> gesammelt.` : '';
   let intro;
   if (gain >= 1) {
-    intro = `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>
-      und ${xpText}.</p>`;
+    intro = `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>.${xpText}</p>`;
   } else if (xp >= 1) {
-    intro = `<div class="note">💡 Noch keine Trophäen (nächste in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>),
-      aber du bekommst ${xpText} – dein nächster Durchlauf geht also ein bisschen schneller.</div>`;
+    intro = `<div class="note">💡 Noch keine Trophäen (nächste in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>).${xpText}
+      In der neuen Runde fangen die ⭐-Ziele wieder bei <b>${fmt(XP_MIN)} Gains</b> an – so sammelst du schnell neue.</div>`;
   } else {
-    intro = `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst weder Trophäen noch Erfahrung.
-      Erfahrung gibt es ab <b>${fmt(XP_MIN)} Gains</b> in dieser Runde (noch ${fmt(Math.ceil(XP_MIN - state.runEarned))}).</div>`;
+    intro = `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst keine Trophäen und hast in dieser Runde noch keine ⭐.
+      Die erste ⭐ gibt es bei <b>${fmt(XP_MIN)} Gains</b> in dieser Runde (noch ${fmt(Math.ceil(XP_MIN - state.runEarned))}).</div>`;
   }
   const body = openModal(`
     <h2>🔄 Wiedergeburt</h2>
@@ -721,7 +725,7 @@ function renderRebirthShop(body, got, rerender) {
   const spent = skillXpSpent();
   body.innerHTML = `
     <h2>🔄 Neue Karriere vorbereiten</h2>
-    <p>${got.trophies || got.xp ? `<b class="gold-text">+${fmt(got.trophies)} 🏆 · +${fmt(got.xp)} ⭐ erhalten!</b><br>` : ''}
+    <p>${got.trophies || got.xp ? `<b class="gold-text">+${fmt(got.trophies)} 🏆 erhalten · ${fmt(got.xp)} ⭐ in der letzten Runde gesammelt</b><br>` : ''}
       Du hast <b>${fmt(state.trophies)} 🏆</b> für den Trophäen-Shop und <b>${fmt(state.experience)} ⭐</b> für den Skill-Tree.
       <span class="muted">Nicht ausgegebene Trophäen bringen je +${trophyBonusText()} Gains – Erfahrung kannst du ohne Nachteil ausgeben.</span></p>
     <div class="tabs">
@@ -787,7 +791,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
 
   el.innerHTML = `
     ${withHeader ? `<h2>🌳 Skill-Tree: Trainingsstil</h2>
-    <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's bei jeder Wiedergeburt ab 1 Mio. Gains).
+    <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's während jeder Runde: 1. ⭐ bei 1 Mio. Gains, jedes weitere Ziel ×4).
       In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
       Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Erfahrung zurück.</p>` : ''}
     ${shopOpen() ? '' : SHOP_CLOSED_NOTE}

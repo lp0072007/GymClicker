@@ -26,6 +26,7 @@ function defaultState() {
     rebirths: 0,         // alle Wiedergeburten
     experience: 0,       // ⭐ Erfahrung zum Ausgeben (Skill-Tree)
     experienceTotal: 0,  // ⭐ je verdiente Erfahrung – je Punkt dauerhaft +1 % Gains
+    xpMilestonesRun: 0,  // wie viele ⭐-Ziele in dieser Runde schon erreicht sind
     rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
     playTime: 0,
     runTime: 0,
