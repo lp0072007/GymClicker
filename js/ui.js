@@ -6,6 +6,7 @@ const UI = { buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, lev
 function initUI() {
   buildBuildingRows();
   startGymBackground($('gymBg'), $('stage'));
+  startBubbles();
 
   const clicker = $('clicker');
   clicker.addEventListener('click', onClickerClick);
@@ -375,6 +376,32 @@ function renderGolden() {
     UI.goldenEl.remove();
     UI.goldenEl = null;
   }
+}
+
+// --- Sprechblasen ---------------------------------------------------------
+
+const BUBBLE_MS = 7000;
+
+function startBubbles() {
+  const recent = [];
+  let timer = null;
+  const show = () => {
+    const b = nextBubble(recent);
+    recent.push(b.name + b.text);
+    if (recent.length > 6) recent.shift();
+    const row = $('bubbleRow');
+    row.classList.add('fade');
+    setTimeout(() => {
+      $('bubbleIcon').textContent = b.icon;
+      $('bubbleName').textContent = b.name;
+      $('bubbleText').textContent = b.text;
+      row.classList.remove('fade');
+    }, 250);
+    clearTimeout(timer);
+    timer = setTimeout(show, BUBBLE_MS);
+  };
+  $('bubbleRow').addEventListener('click', show);
+  show();
 }
 
 // --- Toasts ---------------------------------------------------------------

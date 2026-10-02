@@ -77,6 +77,15 @@
         <div id="clickPowerInfo" class="muted small"></div>
       </div>
 
+      <!-- Sprechblasen der Gebäude (wechseln alle paar Sekunden, Klick = nächste) -->
+      <div class="bubble-row" id="bubbleRow" title="Klick für den nächsten Spruch">
+        <div class="bubble-avatar" id="bubbleIcon">📣</div>
+        <div class="bubble" id="bubble">
+          <div class="bubble-name" id="bubbleName"></div>
+          <div class="bubble-text" id="bubbleText"></div>
+        </div>
+      </div>
+
       <section class="card buildings-card">
         <div class="shop-head">
           <h2>Gebäude</h2>
@@ -122,6 +131,7 @@
   <script src="js/character.js"></script>
   <script src="js/background.js"></script>
   <script src="js/buildingSprites.js"></script>
+  <script src="js/bubbles.js"></script>
   <script src="js/game.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>

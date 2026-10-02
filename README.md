@@ -14,6 +14,7 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
 - **Erfolge**: Jeder bringt +1 % Gains
 - **Gebäude-Vitrinen**: Jedes gekaufte Gebäude erscheint als Pixel-Sprite im Kauf-Button
+- **💬 Sprechblasen**: Unter dem Gym reden deine Gebäude – Trainingspartner motivieren, Shake-Mixer machen Werbung … je mehr verschiedene Gebäude, desto mehr Sprüche (Klick = nächster)
 - **🔊 8-Bit-Sounds**: direkt im Browser erzeugt, oben ein-/ausschaltbar
 - **🕕 Lebendiges Gym**: Die Uhr im Gym zeigt die echte Uhrzeit. Um 18 Uhr ist es am vollsten, nachts fast leer, vormittags trainieren eher Ältere
 
@@ -46,6 +47,7 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/background.js` | Animiertes Pixel-Gym im Hintergrund |
 | `js/buildingSprites.js` | Pixel-Sprites der Gebäude für die Vitrinen |
 | `js/sound.js` | 8-Bit-Soundeffekte (WebAudio) |
+| `js/bubbles.js` | Sprüche der Gebäude für die Sprechblasen |
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
 | `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
 | `js/main.js` | Start, Spielschleife, Autosave |
