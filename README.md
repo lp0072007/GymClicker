@@ -8,6 +8,7 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
   Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** (Posing) → wieder Curls …
 - **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
+- **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (je ⭐ +1 % Gains, unter 1 Mio. gibt's nichts)
 - **🌳 Skill-Tree „Trainingsstil“**: Mit Trophäen wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Trophäen zurück)
 - **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
@@ -29,7 +30,7 @@ Dann <http://localhost:5173> öffnen. Der Server schaltet den Browser-Cache ab, 
 ```bash
 node tools/balance-sim.js
 ```
-Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 17 h (aktiv) bzw. 47 h (entspannt) reiner Spielzeit.
+Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 16 h (aktiv) bzw. 46 h (entspannt) reiner Spielzeit.
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 

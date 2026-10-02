@@ -86,7 +86,8 @@ function recalc() {
 
   D.trophyMult = 1 + state.trophies * trophyBonus();
   D.achMult = 1 + 0.01 * state.achievements.length;
-  D.globalMult = globalMult * D.trophyMult * D.achMult;
+  D.xpMult = 1 + XP_BONUS * state.experience;
+  D.globalMult = globalMult * D.trophyMult * D.achMult * D.xpMult;
 
   let gps = 0;
   for (const b of BUILDINGS) {
@@ -100,7 +101,7 @@ function recalc() {
 
   D.strength = strengthInfo(state.strengthClicks);
   const perLevel = hasSkill('style_power2') ? 0.06 : 0.03;
-  D.clickPower = clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult + D.gps * clickGpsPct;
+  D.clickPower = clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult * D.xpMult + D.gps * clickGpsPct;
 }
 
 // Bonus pro nicht ausgegebener Trophäe
@@ -213,15 +214,27 @@ function prestigeProgress() {
   };
 }
 
+// ⭐ Erfahrung: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen.
+// 1 Mio. Gains in der Runde = 1 Punkt, 10 Mio. = 2, 100 Mio. = 3 … (unter 1 Mio. gibt's nichts,
+// damit man nicht einfach ständig neu starten kann)
+const XP_MIN = 1e6;
+const XP_BONUS = 0.01; // +1 % Gains je Punkt
+
+function experienceGain() {
+  return state.runEarned >= XP_MIN ? Math.floor(Math.log10(state.runEarned / XP_MIN)) + 1 : 0;
+}
+
 // Die Wiedergeburt läuft in zwei Schritten:
-// 1. startRebirth(): Trophäen gutschreiben, Runde zurücksetzen → danach kann man einkaufen
+// 1. startRebirth(): Trophäen & Erfahrung gutschreiben, Runde zurücksetzen → danach kann man einkaufen
 // 2. finishRebirth(): Start-Boni anwenden und neue Runde beginnen
-// Wiedergeburt geht immer – ohne Trophäen-Gewinn lohnt sie sich nur nicht.
+// Wiedergeburt geht immer – ohne Trophäen oder Erfahrung lohnt sie sich nur nicht.
 
 function startRebirth() {
   const gain = prestigeGain();
+  const xp = experienceGain();
   state.trophies += gain;
   state.trophiesClaimed += gain;
+  state.experience += xp;
   if (gain >= 1) state.prestigeCount++; // zählt für Erfolge & Wettkampf-Stufe nur, wenn es Trophäen gab
   state.rebirths++;
 
@@ -237,7 +250,7 @@ function startRebirth() {
   state.rebirthPending = true;
   recalc();
   saveGame();
-  return gain;
+  return { trophies: gain, xp };
 }
 
 // Skill-Tree zurücksetzen geht nur während einer Wiedergeburt

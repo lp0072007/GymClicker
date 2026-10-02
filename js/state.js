@@ -22,6 +22,7 @@ function defaultState() {
     achievements: [],
     prestigeCount: 0,    // Wiedergeburten mit Trophäen-Gewinn
     rebirths: 0,         // alle Wiedergeburten
+    experience: 0,       // ⭐ Erfahrung aus Wiedergeburten – je Punkt dauerhaft +1 % Gains
     rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
     playTime: 0,
     runTime: 0,

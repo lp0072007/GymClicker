@@ -311,14 +311,15 @@ function renderCompetition() {
 
 function renderPrestige() {
   const gain = prestigeGain();
+  const xp = experienceGain();
   const prog = prestigeProgress();
-  $('prestigeInfo').innerHTML = (gain >= 1
-    ? `Du würdest <b>${fmt(gain)} 🏆</b> erhalten.`
-    : 'Lohnt sich noch nicht (0 🏆).') +
-    `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>`;
+  $('prestigeInfo').innerHTML =
+    `<span class="nowrap">Du würdest <b>${fmt(gain)} 🏆</b> + <b>${fmt(xp)} ⭐</b> erhalten.</span>` +
+    `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>` +
+    `<br><span class="small nowrap">⭐ Erfahrung: ${fmt(state.experience)} (+${fmt(state.experience * XP_BONUS * 100)} % Gains)</span>`;
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
-  // Wiedergeburt geht immer – golden wird der Button erst, wenn es Trophäen gibt
-  $('btnPrestige').classList.toggle('btn-gold', gain >= 1);
+  // Wiedergeburt geht immer – golden wird der Button, sobald es Trophäen oder Erfahrung gibt
+  $('btnPrestige').classList.toggle('btn-gold', gain >= 1 || xp >= 1);
 }
 
 function renderAchievements() {
@@ -343,6 +344,7 @@ function renderStats() {
     ['Durch Klicks', fmt(state.clickEarned)],
     ['Gebäude', fmt(totalBuildings)],
     ['Wiedergeburten', fmt(state.rebirths)],
+    ['Erfahrung', `${fmt(state.experience)} ⭐`],
     ['Trophäen-Bonus', `+${fmt((D.trophyMult - 1) * 100, 1)} %`],
     ['Goldene Riegel', fmt(state.goldenClicks)],
     ['Wettkämpfe gew.', fmt(state.competitionsWon)],
@@ -450,20 +452,30 @@ function renderTrophyShop(el, rerender, withHeader = true) {
   }));
 }
 
-// Schritt 1: Bestätigen – geht immer, warnt aber, wenn es (noch) keine Trophäen gibt
+// Schritt 1: Bestätigen – geht immer, warnt aber, wenn es weder Trophäen noch Erfahrung gibt
 function openPrestige() {
   const gain = prestigeGain();
+  const xp = experienceGain();
   const prog = prestigeProgress();
-  const worth = gain >= 1;
+  const worth = gain >= 1 || xp >= 1;
+  const xpText = `<b>+${fmt(xp)} ⭐ Erfahrung</b> (dauerhaft +${fmt(xp * XP_BONUS * 100)} % Gains)`;
+  let intro;
+  if (gain >= 1) {
+    intro = `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>
+      und ${xpText}.</p>`;
+  } else if (xp >= 1) {
+    intro = `<div class="note">💡 Noch keine Trophäen (nächste in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>),
+      aber du bekommst ${xpText} – dein nächster Durchlauf geht also ein bisschen schneller.</div>`;
+  } else {
+    intro = `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst weder Trophäen noch Erfahrung.
+      Erfahrung gibt es ab <b>${fmt(XP_MIN)} Gains</b> in dieser Runde (noch ${fmt(Math.ceil(XP_MIN - state.runEarned))}).</div>`;
+  }
   const body = openModal(`
     <h2>🔄 Wiedergeburt</h2>
-    ${worth
-      ? `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>.</p>`
-      : `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst <b>0 Trophäen</b>.
-           Die nächste Trophäe gibt es in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>.</div>`}
+    ${intro}
     <div class="two-col">
       <div><h3>❌ Wird zurückgesetzt</h3><ul><li>Gains</li><li>Gebäude</li><li>Upgrades</li></ul></div>
-      <div><h3>✅ Bleibt erhalten</h3><ul><li>Trophäen &amp; Trophäen-Shop</li><li>Erfolge</li><li>Kraft-Level &amp; Muskeln</li><li>Skill-Tree (kannst du gleich zurücksetzen)</li></ul></div>
+      <div><h3>✅ Bleibt erhalten</h3><ul><li>Trophäen &amp; Trophäen-Shop</li><li>⭐ Erfahrung</li><li>Erfolge</li><li>Kraft-Level &amp; Muskeln</li><li>Skill-Tree (kannst du gleich zurücksetzen)</li></ul></div>
     </div>
     <p class="muted small">Danach kannst du deine Trophäen im Trophäen-Shop und Skill-Tree ausgeben – musst du aber nicht.</p>
     <div class="modal-actions">
@@ -473,14 +485,14 @@ function openPrestige() {
   body.querySelector('#prestigeCancel').addEventListener('click', () => closeModal());
   body.querySelector('#prestigeConfirm').addEventListener('click', () => {
     const got = startRebirth();
-    if (got) Sound.win();
+    if (got.trophies || got.xp) Sound.win();
     refreshAll();
     openRebirthShop(got);
   });
 }
 
 // Schritt 2: Einkaufen vor dem Neustart (Trophäen-Shop & Skill-Tree)
-function openRebirthShop(got = 0) {
+function openRebirthShop(got = { trophies: 0, xp: 0 }) {
   UI.rebirthTab = UI.rebirthTab || 'shop';
   const body = openModal('', true);
   $('modalClose').hidden = true;
@@ -492,7 +504,7 @@ function renderRebirthShop(body, got, rerender) {
   const spent = skillTrophiesSpent();
   body.innerHTML = `
     <h2>🔄 Neue Karriere vorbereiten</h2>
-    <p>${got ? `<b class="gold-text">+${fmt(got)} 🏆 erhalten!</b> ` : ''}Du hast <b>${fmt(state.trophies)} 🏆</b>.
+    <p>${got.trophies || got.xp ? `<b class="gold-text">+${fmt(got.trophies)} 🏆 · +${fmt(got.xp)} ⭐ erhalten!</b> ` : ''}Du hast <b>${fmt(state.trophies)} 🏆</b>.
       Gib sie aus oder spar sie – jede nicht ausgegebene Trophäe bringt +${trophyBonusText()} Gains.</p>
     <div class="tabs">
       <button class="tab ${UI.rebirthTab === 'shop' ? 'active' : ''}" data-tab="shop">🏆 Trophäen-Shop</button>
