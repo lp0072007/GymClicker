@@ -6,7 +6,7 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Gebäude** (Trainingspartner, Shake-Mixer, … Multiversum-Gym) produzieren Gains automatisch
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
-  Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** (Posing) → wieder Curls …
+  Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** → wieder Curls …
 - **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
 - **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (unter 1 Mio. gibt's nichts). Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren
 - **🌳 Skill-Tree „Trainingsstil“**: Mit ⭐ Erfahrung wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)

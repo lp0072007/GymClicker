@@ -257,14 +257,15 @@ function renderStrength() {
   $('strLevel').textContent = s.level;
   $('exerciseInfo').textContent = `${ex.icon} ${ex.name}` + (ex.kg ? ` · ${fmtKg(ex.kg(s.muscle))}` : '');
   $('strBar').style.width = (s.progress * 100).toFixed(1) + '%';
-  $('strNext').textContent = s.nextExercise === 'posing'
+  $('strNext').textContent = s.nextIsGrowth
     ? 'Als Nächstes: Muskeln wachsen 💪'
     : `Als Nächstes: ${EXERCISES[s.nextExercise].name}`;
   $('strRemain').textContent = `noch ${fmt(s.clicksToNext)} Wdh.`;
 
   const levelKey = `${s.exercise}|${s.muscle}`;
   if (UI.levelKey !== null && levelKey !== UI.levelKey) {
-    if (s.exercise === 'posing') notify(`💪 Deine Muskeln sind gewachsen! (Stufe ${s.muscle})`, 'gold');
+    const oldMuscle = Number(UI.levelKey.split('|')[1]);
+    if (s.muscle > oldMuscle) notify(`💪 Deine Muskeln sind gewachsen! (Stufe ${s.muscle})`, 'gold');
     else notify(`${ex.icon} Neue Übung: ${ex.name}!`, 'gold');
     Sound.levelUp();
   }

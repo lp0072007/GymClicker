@@ -1,5 +1,5 @@
 // Pixel-Art-Athlet: wird auf ein 80×80-Raster gezeichnet und per CSS hochskaliert.
-// Kraft-Level-Zyklus: Muskeln wachsen → Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → Muskeln wachsen …
+// Kraft-Level-Zyklus: Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → (Muskeln wachsen) → Curls …
 
 const PIX = 80;
 const MAX_MUSCLE = 10; // ab hier sieht der Athlet nicht mehr anders aus
@@ -17,14 +17,13 @@ const PAL = {
   plateBlack: '#202329', plateRing: '#555c68',
   cable: '#15171b',
   shadow: '#00000066',
-  spark: '#fff3a0',
 };
 
-const EXERCISE_CYCLE = ['posing', 'curls', 'bench', 'lat', 'legpress', 'triceps'];
+// Nach einem kompletten Durchgang wachsen die Muskeln und es geht wieder von vorne los
+const EXERCISE_CYCLE = ['curls', 'bench', 'lat', 'legpress', 'triceps'];
 
 const EXERCISES = {
-  posing:   { name: 'Posing',             icon: '💪', kg: null },
-  curls:    { name: 'Hantel-Curls',       icon: '🏋️', kg: m => 8 + 2 * m },
+  curls:   { name: 'Hantel-Curls',       icon: '🏋️', kg: m => 8 + 2 * m },
   bench:    { name: 'Bankdrücken',        icon: '🛏️', kg: m => 40 + 10 * m },
   lat:      { name: 'Latzug',             icon: '⬇️', kg: m => 35 + 7.5 * m },
   legpress: { name: 'Beinpresse',         icon: '🦵', kg: m => 80 + 20 * m },
@@ -159,8 +158,6 @@ function bodyDims(muscle, legMode = 'normal') {
   const t = Math.min(muscle, MAX_MUSCLE) / MAX_MUSCLE;
   const d = {
     t,
-    sh: 8 + 5 * t,        // halbe Schulterbreite (vorne)
-    wh: 5.5 + 1.5 * t,    // halbe Taillenbreite (vorne)
     ua: 2 + 1.7 * t,      // Oberarm
     fa: 1.6 + 1.0 * t,    // Unterarm
     th: 2.6 + 1.4 * t,    // Oberschenkel
@@ -180,24 +177,11 @@ function floorShadow(s, cx, half) {
   s.rect(cx - half, 77, half * 2 + 1, 2, PAL.shadow);
 }
 
-function sparkles(s, points) {
-  for (const [x, y] of points) {
-    s.set(x, y, PAL.spark);
-    s.set(x - 1, y, PAL.spark); s.set(x + 1, y, PAL.spark);
-    s.set(x, y - 1, PAL.spark); s.set(x, y + 1, PAL.spark);
-  }
-}
-
+// facing: 'right' (Profil, Blick nach rechts) oder 'up' (liegt auf dem Rücken)
 function drawHead(s, cx, cy, facing) {
   s.part(() => {
     s.discShaded(cx, cy, 6, PAL.skin, PAL.skinShade);
-    if (facing === 'front') {
-      s.recolor(cx - 7, cy - 7, 15, 4, PAL.hair);
-      s.recolor(cx - 7, cy - 3, 15, 2, PAL.band);
-      s.set(cx + 6, cy - 2, PAL.band); s.set(cx + 7, cy - 1, PAL.band); s.set(cx + 7, cy - 3, PAL.band);
-      s.set(cx - 2, cy, PAL.eye); s.set(cx + 2, cy, PAL.eye);
-      s.set(cx - 2, cy + 2, PAL.skinShade); s.rect(cx - 1, cy + 3, 3, 1, PAL.skinShade); s.set(cx + 2, cy + 2, PAL.skinShade);
-    } else if (facing === 'right') {
+    if (facing === 'right') {
       s.recolor(cx - 7, cy - 7, 15, 4, PAL.hair);
       s.recolor(cx - 7, cy - 7, 4, 11, PAL.hair);
       s.recolor(cx - 7, cy - 3, 15, 2, PAL.band);
@@ -213,57 +197,6 @@ function drawHead(s, cx, cy, facing) {
       s.rect(cx + 3, cy - 4, 1, 2, PAL.skinShade);
     }
   });
-}
-
-function drawTorsoFront(s, d, cx, top, bottom) {
-  s.part(() => {
-    for (let y = top - 3; y <= bottom; y++) {
-      let half;
-      if (y < top) half = d.sh - (top - y) * 1.7;
-      else if (y <= top + 3) half = d.sh;
-      else half = lerp(d.sh, d.wh, (y - top - 3) / (bottom - top - 3));
-      const x0 = Math.round(cx - half), x1 = Math.round(cx + half);
-      s.rect(x0, y, x1 - x0 + 1, 1, PAL.skin);
-      s.set(x1, y, PAL.skinShade);
-    }
-    // Brust
-    const py = top + 5 + Math.round(d.t * 1.5);
-    const px0 = Math.round(cx - d.sh + 3), px1 = Math.round(cx + d.sh - 3);
-    for (let x = px0; x <= px1; x++) if (x !== cx) s.set(x, py, PAL.skinShade);
-    s.set(px0, py - 1, PAL.skinShade);
-    s.set(px1, py - 1, PAL.skinShade);
-    s.rect(cx - 5, py - 3, 2, 1, PAL.skinLight);
-    s.rect(cx + 3, py - 3, 2, 1, PAL.skinLight);
-    // Bauch
-    for (let y = py + 1; y < bottom - 1; y++) s.set(cx, y, PAL.skinShade);
-    if (d.t >= 0.2) {
-      for (let y = py + 4; y < bottom - 1; y += 4) {
-        s.rect(cx - 2, y, 2, 1, PAL.skinShade);
-        s.rect(cx + 1, y, 2, 1, PAL.skinShade);
-      }
-    }
-  });
-}
-
-function drawShortsFront(s, d, cx, top) {
-  s.part(() => {
-    const half = Math.round(d.wh + 1.5);
-    s.rect(cx - half, top, half * 2 + 1, 6, PAL.shorts);
-    for (const side of [-1, 1]) {
-      const w = Math.round(d.th + 1);
-      s.rect(Math.round(cx + side * 4.5) - w, top + 6, w * 2 + 1, 4, PAL.shorts);
-    }
-    s.rect(cx - half, top, half * 2 + 1, 1, PAL.shortsShade);
-    s.rect(cx, top + 5, 1, 5, PAL.shortsShade);
-  });
-}
-
-function drawLegFront(s, d, hip, knee, ankle) {
-  s.part(() => {
-    s.limbShaded(hip[0], hip[1], knee[0], knee[1], d.th, d.th * 0.8, PAL.skin, PAL.skinShade);
-    s.limbShaded(knee[0], knee[1], ankle[0], ankle[1], d.ca, d.ca * 0.75, PAL.skin, PAL.skinShade);
-  });
-  s.part(() => s.rect(Math.round(ankle[0]) - 3, Math.round(ankle[1]), 7, 3, PAL.shoe));
 }
 
 function drawLegSide(s, d, hip, knee, ankle, { far = false, press = false } = {}) {
@@ -290,32 +223,7 @@ function drawArm(s, d, sh, el, ha, flex = 0) {
   });
 }
 
-// Stehender Körper von vorne (ohne Arme)
-function drawStandingBody(s, d) {
-  const cx = 40, top = 27;
-  floorShadow(s, cx, 12);
-  for (const side of [-1, 1]) {
-    drawLegFront(s, d, [cx + side * 3.5, 50], [cx + side * 4.5, 62], [cx + side * 5, 74]);
-  }
-  s.part(() => s.rect(cx - Math.round(d.neck), 19, Math.round(d.neck) * 2 + 1, 7, PAL.skin));
-  drawTorsoFront(s, d, cx, top, 46);
-  drawShortsFront(s, d, cx, 45);
-  drawHead(s, cx, 14, 'front');
-  return { cx, shoulder: side => [cx + side * (d.sh - 0.5), top + 1.5] };
-}
-
 // --- Szenen (f: 0 = Ruhe, 1 = Wiederholung) -------------------------------
-
-function scenePosing(s, d, f) {
-  const b = drawStandingBody(s, d);
-  for (const side of [-1, 1]) {
-    const sh = b.shoulder(side);
-    const el = lerpPt([sh[0] + side * 2.5, sh[1] + 9], [sh[0] + side * 9, sh[1] - 1], f);
-    const ha = lerpPt([sh[0] + side * 3, sh[1] + 18], [sh[0] + side * 8, sh[1] - 12], f);
-    drawArm(s, d, sh, el, ha, f * 1.3);
-  }
-  if (f > 0.5) sparkles(s, [[12, 12], [68, 18], [16, 34], [64, 5]]);
-}
 
 // Stehender Körper von der Seite (Blick nach rechts). drawBehind() zeichnet Dinge,
 // die hinter dem Oberkörper liegen (z. B. den hinteren Arm).
@@ -602,7 +510,6 @@ function sceneSquat(s, d, f) {
 }
 
 const SCENES = {
-  posing: scenePosing,
   curls: sceneCurls,
   bench: sceneBench,
   lat: sceneLat,

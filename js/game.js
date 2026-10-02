@@ -21,9 +21,9 @@ function legMode() {
 }
 
 // --- Kraft-Level (Athlet wird mit allen Klicks sehr langsam stärker) -------
-// Jedes Level schaltet den nächsten Schritt im Übungs-Zyklus frei:
+// Jedes Level schaltet die nächste Übung im Zyklus frei:
 // Level 0 = Curls, 1 = Bankdrücken, 2 = Latzug, 3 = Beinpresse, 4 = Trizeps,
-// 5 = Muskeln wachsen (Posing), 6 = Curls mit mehr Muskeln, …
+// 5 = Curls mit mehr Muskeln (nach jedem kompletten Durchgang wachsen die Muskeln), …
 // Skip Leg Day streicht die Beinpresse, Leg Day Lover fügt Kniebeugen hinzu.
 
 const STRENGTH_STEP = 60; // Level L braucht 60 × L² Wiederholungen insgesamt
@@ -42,9 +42,10 @@ function strengthInfo(points) {
   const n = cycle.length;
   return {
     level,
-    exercise: cycle[(level + 1) % n],
-    nextExercise: cycle[(level + 2) % n],
-    muscle: Math.floor((level + 1) / n),
+    exercise: cycle[level % n],
+    nextExercise: cycle[(level + 1) % n],
+    nextIsGrowth: (level + 1) % n === 0, // nach dem nächsten Level wachsen die Muskeln
+    muscle: Math.floor(level / n),
     progress: (points - cur) / (next - cur),
     clicksToNext: Math.ceil((next - points) / strengthPerClick()),
   };
