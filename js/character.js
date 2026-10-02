@@ -505,9 +505,24 @@ function sceneLegPress(s, d, f) {
   const hip = [29, 61];
   const foot = lerpPt([41, 53], [49, 45], f);
   const knee = lerpPt([31, 48], [38, 51], f);
-  const c = [foot[0] + 1.8, foot[1] - 1.8]; // Mitte der Fußplatte
-  drawPlateSide(s, c[0] + 4, c[1] + 4, 5.5, PAL.plate, PAL.plateShade);
-  s.part(() => s.limb(c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5, 1.2, 1.2, PAL.steel));
+
+  // Schlitten: läuft schräg die Schiene hoch, vorne die Fußplatte, darauf die Hantelscheibe
+  const c = [foot[0] + 1.8, foot[1] - 1.8];       // Mitte der Fußplatte
+  const up = [Math.SQRT1_2, -Math.SQRT1_2];        // entlang der Schiene nach oben
+  const out = [Math.SQRT1_2, Math.SQRT1_2];        // von der Fußplatte Richtung Schiene
+  const at = (a, b) => [c[0] + up[0] * a + out[0] * b, c[1] + up[1] * a + out[1] * b];
+  s.part(() => {
+    const [x0, y0] = at(0, 4.5), [x1, y1] = at(17, 4.5);
+    s.limb(x0, y0, x1, y1, 2.2, 2.2, PAL.steelDark); // Schlitten-Gestell
+    const [hx, hy] = at(11, 4.5), [hx2, hy2] = at(11, 1);
+    s.limb(hx, hy, hx2, hy2, 1, 1, PAL.steel);        // Stift für die Scheibe
+  });
+  s.part(() => {
+    const [x0, y0] = at(0, -6), [x1, y1] = at(0, 7);
+    s.limb(x0, y0, x1, y1, 1.4, 1.4, PAL.steel);   // Fußplatte
+  });
+  const [px, py] = at(11, 2.5);
+  drawPlateSide(s, px, py, 6);                     // Hantelscheibe auf dem Schlitten
 
   const dir = [-0.46, -0.89];   // Richtung Hüfte → Schulter
   const back = [-0.89, 0.46];   // Richtung Rücken
