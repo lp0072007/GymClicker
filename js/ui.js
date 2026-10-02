@@ -1,7 +1,10 @@
 // Darstellung: DOM-Aufbau, Rendering, Modals, Toasts.
 
 const $ = id => document.getElementById(id);
-const UI = { buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, levelKey: null, repFrame: 0, repTimers: [], compPhase: null, goldenEl: null, statsAt: 0 };
+const UI = {
+  buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, oppKey: null, levelKey: null,
+  repFrame: 0, repTimers: [], compPhase: null, goldenEl: null, preworkoutEl: null, statsAt: 0,
+};
 
 function initUI() {
   buildBuildingRows();
@@ -87,13 +90,51 @@ function onClickerClick(e) {
   render();
 }
 
+// Der Athlet schwitzt beim Pre-Workout-Boost und wenn man schnell klickt
+function isSweating() {
+  return !!runtime.clickBuff || clicksInLast(1) >= 5;
+}
+
 function drawCharacter() {
   const s = D.strength;
   const legs = legMode();
-  const key = `${s.exercise}|${s.muscle}|${UI.repFrame}|${legs}`;
-  if (key === UI.charKey) return;
-  UI.charKey = key;
-  renderPixelCharacter($('character'), s.exercise, s.muscle, UI.repFrame, legs);
+  const sweat = isSweating() ? Math.floor(performance.now() / 150) % 4 : null;
+  const key = `${s.exercise}|${s.muscle}|${UI.repFrame}|${legs}|${sweat}`;
+  if (key !== UI.charKey) {
+    UI.charKey = key;
+    renderPixelCharacter($('character'), s.exercise, s.muscle, UI.repFrame, legs, { sweat });
+  }
+  drawOpponent();
+}
+
+// Gegner beim Wettkampf: macht dieselbe Übung im gleichmäßigen Tempo, das man zum Sieg braucht
+function drawOpponent() {
+  const c = runtime.comp;
+  if (!c || c.phase !== 'active') return;
+  const s = D.strength;
+  const done = c.required * (1 - Math.max(0, c.timeLeft) / c.duration);
+  const f = [0, 0.5, 1, 0.5][Math.floor((done % 1) * 4)];
+  const muscle = Math.min(MAX_MUSCLE, s.muscle + 1);
+  const key = `${s.exercise}|${muscle}|${f}`;
+  if (key === UI.oppKey) return;
+  UI.oppKey = key;
+  renderPixelCharacter($('opponent'), s.exercise, muscle, f, 'normal', { pal: OPPONENT_PAL, sweat: Math.floor(done) % 4 });
+}
+
+// Pixel-Konfetti über der Bühne
+function confetti(count = 28) {
+  const stage = $('stage');
+  const colors = ['#ff7a1a', '#ffd34d', '#4cd18a', '#4aa3df', '#ff4d6d', '#c77dff'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = Math.random() * 0.4 + 's';
+    p.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    p.addEventListener('animationend', () => p.remove());
+    stage.appendChild(p);
+  }
 }
 
 // --- Rendering ------------------------------------------------------------
@@ -157,8 +198,17 @@ function buildBuildingRows() {
       owned: row.querySelector('.b-owned'),
       strip: row.querySelector('.b-strip'),
       stripKey: null,
+      iconKey: null,
     };
   }
+}
+
+// Icon im Gebäude-Button nur neu setzen, wenn es sich ändert (sonst flackert das Bild)
+function setBuildingIcon(el, px) {
+  const key = iconKey(px);
+  if (el.iconKey === key) return;
+  el.iconKey = key;
+  el.icon.innerHTML = iconHTML(px);
 }
 
 // Vitrine im Gebäude-Button: pro gekauftem Gebäude ein Pixel-Sprite
@@ -185,7 +235,7 @@ function renderBuildings() {
       el.row.classList.remove('mystery', 'affordable');
       el.row.classList.add('locked');
       el.row.title = 'Gesperrt durch den Skill „Skip Leg Day“';
-      el.icon.textContent = b.icon;
+      setBuildingIcon(el, { building: b.id });
       el.name.textContent = b.name;
       el.cost.textContent = '🔒 Gesperrt';
       el.info.textContent = '🐔 Skip Leg Day – hier wird nicht trainiert';
@@ -202,7 +252,7 @@ function renderBuildings() {
       el.row.classList.remove('mystery');
       el.row.classList.toggle('affordable', n >= 1 && state.gains >= cost);
       el.row.title = b.desc;
-      el.icon.textContent = b.icon;
+      setBuildingIcon(el, { building: b.id });
       el.name.textContent = b.name;
       el.cost.textContent = `💪 ${fmt(cost)}` + (n > 1 ? `  (×${n})` : '');
       el.info.textContent = `je ${fmt(D.perBuilding[b.id], 1)}/s` + (owned ? ` · gesamt ${fmt(D.perBuilding[b.id] * owned, 1)}/s` : '');
@@ -213,7 +263,7 @@ function renderBuildings() {
       el.row.classList.add('mystery');
       el.row.classList.remove('affordable', 'locked');
       el.row.title = '';
-      el.icon.textContent = '❓';
+      setBuildingIcon(el, ['question']);
       el.name.textContent = '???';
       el.cost.textContent = `💪 ${fmt(buildingCost(b, 0, 1))}`;
       el.info.textContent = 'Noch nicht entdeckt';
@@ -238,7 +288,7 @@ function renderUpgrades() {
     } else {
       wrap.innerHTML = list.map(u => `
         <button class="upgrade" data-upgrade="${u.id}" data-cost="${u.cost}">
-          <span class="u-icon">${u.icon}</span>
+          <span class="u-icon">${iconHTML(u.px || ['question'])}</span>
           <span class="u-main">
             <span class="u-name">${u.name}</span>
             <span class="u-desc">${u.desc}</span>
@@ -269,19 +319,38 @@ function renderStrength() {
     if (s.muscle > oldMuscle) notify(`💪 Deine Muskeln sind gewachsen! (Stufe ${s.muscle})`, 'gold');
     else notify(`${ex.icon} Neue Übung: ${ex.name}!`, 'gold');
     Sound.levelUp();
+    confetti();
   }
   UI.levelKey = levelKey;
   drawCharacter();
 }
 
 function renderBuff() {
-  const b = runtime.buff, el = $('buffBar');
-  el.hidden = !b;
-  if (b) el.textContent = `🍫 ${b.name}: Gains ×${b.mult} · noch ${Math.ceil(b.timeLeft)} s`;
+  const parts = [];
+  if (runtime.buff) parts.push(`🍫 ${runtime.buff.name}: Gains ×${runtime.buff.mult} · ${Math.ceil(runtime.buff.timeLeft)} s`);
+  if (runtime.clickBuff) parts.push(`🔥 ${runtime.clickBuff.name}: Klicks ×${runtime.clickBuff.mult} · ${Math.ceil(runtime.clickBuff.timeLeft)} s`);
+  const el = $('buffBar');
+  el.hidden = parts.length === 0;
+  el.textContent = parts.join('   ');
 }
 
 function renderCompetition() {
   const c = runtime.comp, el = $('competitionBox');
+  const versus = !!(c && c.phase === 'active') || !!runtime.compResult;
+  $('stage').classList.toggle('versus', versus);
+  if (!versus) UI.oppKey = null;
+
+  // Ergebnis nach dem Wettkampf groß über der Bühne
+  const res = runtime.compResult;
+  $('compResult').hidden = !res;
+  if (res) {
+    $('compResult').className = `comp-result ${res.won ? 'won' : 'lost'}`;
+    $('compResult').textContent = res.won ? '🏆 SIEG!' : '😤 VERLOREN';
+    if (!UI.resultShown) { UI.resultShown = true; if (res.won) confetti(50); }
+  } else {
+    UI.resultShown = false;
+  }
+
   if (!c) {
     el.hidden = true;
     UI.compPhase = null;
@@ -296,19 +365,23 @@ function renderCompetition() {
     const trophies = `${c.reward} ${c.reward === 1 ? 'Trophäe' : 'Trophäen'}`;
     el.innerHTML = c.phase === 'offer'
       ? `<div class="comp-title">🏆 ${c.name}</div>
-         <p>Schaffe <b>${c.required}</b> Wiederholungen in <b>${c.duration} Sekunden</b> und gewinne <b>${trophies}</b>!</p>
+         <p>Tritt gegen einen Gegner an: Schaffe <b>${c.required}</b> Wiederholungen in <b>${c.duration} Sekunden</b> und gewinne <b>${trophies}</b>!</p>
          <button class="btn btn-gold" data-comp-start>Antreten!</button>
          <small class="muted">Anmeldung schließt in <span id="compTime"></span> s</small>`
-      : `<div class="comp-title">🔥 ${c.name} läuft!</div>
-         <div class="bar"><div id="compBar" class="bar-fill gold"></div></div>
-         <p><b id="compClicks"></b> / ${c.required} Wiederholungen · noch <span id="compTime"></span> s</p>`;
+      : `<div class="comp-title">🔥 ${c.name}</div>
+         <div class="vs-row"><span class="vs-name">Du</span><div class="bar"><div id="compBar" class="bar-fill"></div></div><b id="compClicks"></b></div>
+         <div class="vs-row"><span class="vs-name">Gegner</span><div class="bar"><div id="oppBar" class="bar-fill red"></div></div><b id="oppClicks"></b></div>
+         <small class="muted">Ziel: ${c.required} Wdh. · noch <span id="compTime"></span> s</small>`;
   }
   if (c.phase === 'offer') {
     $('compTime').textContent = Math.ceil(c.timeLeft);
   } else {
+    const opp = opponentReps(c);
     $('compTime').textContent = Math.max(0, c.timeLeft).toFixed(1);
     $('compClicks').textContent = c.clicks;
+    $('oppClicks').textContent = opp;
     $('compBar').style.width = Math.min(100, c.clicks / c.required * 100) + '%';
+    $('oppBar').style.width = Math.min(100, opp / c.required * 100) + '%';
   }
 }
 
@@ -332,7 +405,12 @@ function renderAchievements() {
   $('achCount').textContent = `${state.achievements.length}/${ACHIEVEMENTS.length}`;
   $('achievements').innerHTML = ACHIEVEMENTS.map(a => {
     const got = state.achievements.includes(a.id);
-    return `<div class="ach ${got ? 'got' : ''}" title="${got ? `${a.name}: ${a.desc}` : '???'}">${got ? a.icon : '🔒'}</div>`;
+    // Noch nicht geschaffte Erfolge zeigen ihr Ziel – außer die versteckten
+    let px, title;
+    if (got) { px = a.px; title = `${a.name}: ${a.desc}`; }
+    else if (a.hidden) { px = ['question']; title = 'Versteckter Erfolg – finde selbst heraus, wie du ihn bekommst!'; }
+    else { px = ['lock']; title = `Noch nicht geschafft – ${a.name}: ${a.desc}`; }
+    return `<div class="ach ${got ? 'got' : ''} ${a.hidden ? 'hidden-ach' : ''}" title="${title}">${iconHTML(px)}</div>`;
   }).join('');
   $('achBonus').textContent = `Jeder Erfolg: +1 % Gains (aktuell +${state.achievements.length} %)`;
 }
@@ -350,6 +428,7 @@ function renderStats() {
     ['Erfahrung (gesamt)', `${fmt(state.experienceTotal)} ⭐`],
     ['Trophäen-Bonus', `+${fmt((D.trophyMult - 1) * 100, 1)} %`],
     ['Goldene Riegel', fmt(state.goldenClicks)],
+    ['Pre-Workouts', fmt(state.preworkoutClicks)],
     ['Wettkämpfe gew.', fmt(state.competitionsWon)],
     ['Rundenzeit', fmtTime(state.runTime)],
     ['Spielzeit', fmtTime(state.playTime)],
@@ -357,12 +436,14 @@ function renderStats() {
   $('stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
 
+// Fliegende Bonus-Objekte als Pixel-Sprites: goldener Proteinriegel (schwebt an einer Stelle)
+// und Pre-Workout-Dose (fliegt quer über den Bildschirm)
 function renderGolden() {
-  if (runtime.golden && !UI.goldenEl) {
+  renderFlyer('goldenEl', runtime.golden, () => {
     const el = document.createElement('button');
-    el.className = 'golden-bar';
-    el.textContent = '🍫';
+    el.className = 'flyer golden-bar';
     el.title = 'Goldener Proteinriegel!';
+    el.innerHTML = `<img src="${iconURL(['bar'])}" alt="Goldener Proteinriegel">`;
     el.style.left = (8 + Math.random() * 80) + 'vw';
     el.style.top = (15 + Math.random() * 65) + 'vh';
     el.addEventListener('click', () => {
@@ -370,11 +451,31 @@ function renderGolden() {
       notify(claimGolden(), 'gold');
       render();
     });
-    document.body.appendChild(el);
-    UI.goldenEl = el;
-  } else if (!runtime.golden && UI.goldenEl) {
-    UI.goldenEl.remove();
-    UI.goldenEl = null;
+    return el;
+  });
+  renderFlyer('preworkoutEl', runtime.preworkout, () => {
+    const el = document.createElement('button');
+    el.className = 'flyer preworkout';
+    el.title = 'Pre-Workout-Booster!';
+    el.innerHTML = `<img src="${iconURL(['tub'])}" alt="Pre-Workout-Dose">`;
+    el.style.top = (18 + Math.random() * 55) + 'vh';
+    el.style.animationDuration = `${runtime.preworkout.life}s`;
+    el.addEventListener('click', () => {
+      Sound.golden();
+      notify(claimPreworkout(), 'gold');
+      render();
+    });
+    return el;
+  });
+}
+
+function renderFlyer(slot, active, create) {
+  if (active && !UI[slot]) {
+    UI[slot] = create();
+    document.body.appendChild(UI[slot]);
+  } else if (!active && UI[slot]) {
+    UI[slot].remove();
+    UI[slot] = null;
   }
 }
 
@@ -392,7 +493,7 @@ function startBubbles() {
     const row = $('bubbleRow');
     row.classList.add('fade');
     setTimeout(() => {
-      $('bubbleIcon').textContent = b.icon;
+      $('bubbleIcon').innerHTML = iconHTML(b.px);
       $('bubbleName').textContent = b.name;
       $('bubbleText').textContent = b.text;
       row.classList.remove('fade');
@@ -463,11 +564,30 @@ function renderTrophyShop(el, rerender, withHeader = true) {
         const can = !owned && state.trophies >= t.cost;
         return `
           <div class="tcard ${owned ? 'owned' : ''}">
-            <div class="tcard-icon">${t.icon}</div>
+            <div class="tcard-icon">${iconHTML(t.px)}</div>
             <div class="tcard-main"><b>${t.name}</b><small class="muted">${t.desc}</small></div>
             <button class="btn ${can ? 'btn-gold' : ''}" data-tu="${t.id}" ${can ? '' : 'disabled'}>
               ${owned ? '✓ Gekauft' : `${t.cost} 🏆`}
             </button>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <h3 class="shop-section">🎨 Gym-Hintergründe</h3>
+    <p class="muted small">Jeder gekaufte Hintergrund gibt dauerhaft seinen Bonus – egal, welchen du gerade aktiv hast.</p>
+    <div class="themes">
+      ${GYM_THEMES.map(t => {
+        const owned = state.themes.includes(t.id);
+        const active = state.theme === t.id;
+        const can = !owned && state.trophies >= t.cost;
+        const label = active ? '✓ Aktiv' : owned ? 'Auswählen' : `${t.cost} 🏆 kaufen`;
+        return `
+          <div class="theme-card ${active ? 'active' : ''} ${owned ? 'owned' : ''}">
+            <img class="theme-preview" src="${themePreviewURL(t.id)}" alt="">
+            <b>${t.name}</b>
+            <small class="muted">${t.desc}</small>
+            ${t.bonus ? `<small class="gold-text">+${Math.round(t.bonus * 100)} % Gains</small>` : '<small class="muted">Standard</small>'}
+            <button class="btn ${can ? 'btn-gold' : ''}" data-theme="${t.id}" ${active || (!owned && !can) ? 'disabled' : ''}>${label}</button>
           </div>`;
       }).join('')}
     </div>`;
@@ -479,6 +599,33 @@ function renderTrophyShop(el, rerender, withHeader = true) {
       render();
     }
   }));
+  el.querySelectorAll('[data-theme]').forEach(btn => btn.addEventListener('click', () => {
+    const t = THEME_MAP[btn.dataset.theme];
+    const owned = state.themes.includes(t.id);
+    if (owned ? setTheme(t.id) : buyTheme(t.id)) {
+      Sound.upgrade();
+      if (!owned) notify(`${t.icon} Neuer Hintergrund: ${t.name}!`, 'gold');
+      refreshGymBackground();
+      rerender();
+      render();
+    }
+  }));
+}
+
+// Kleines Vorschaubild eines Gym-Hintergrunds (einmal berechnet, dann gemerkt)
+const THEME_PREVIEWS = {};
+function themePreviewURL(id) {
+  if (!THEME_PREVIEWS[id]) {
+    const L = gymLayout(120);
+    const c = document.createElement('canvas');
+    c.width = 120;
+    c.height = BG_H;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(buildGymBack(L, id, false), 0, 0);
+    ctx.drawImage(buildGymFront(L), 0, 0);
+    THEME_PREVIEWS[id] = c.toDataURL();
+  }
+  return THEME_PREVIEWS[id];
 }
 
 // Schritt 1: Bestätigen – geht immer, warnt aber, wenn es weder Trophäen noch Erfahrung gibt
@@ -590,7 +737,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
     }[st];
     return `
       <div class="skill ${st}">
-        <div class="skill-head"><span class="skill-icon">${k.icon}</span><b>${k.name}</b></div>
+        <div class="skill-head"><span class="skill-icon">${iconHTML(k.px)}</span><b>${k.name}</b></div>
         <small>${k.desc}</small>
         <button class="btn ${st === 'available' ? 'btn-gold' : ''}" data-skill="${k.id}" ${st === 'available' ? '' : 'disabled'}>${label}</button>
       </div>`;
@@ -667,13 +814,18 @@ function openSettings() {
     if (!confirm('Wirklich ALLES löschen? Das kann nicht rückgängig gemacht werden.')) return;
     wipeSave();
     runtime.buff = null;
+    runtime.clickBuff = null;
     runtime.comp = null;
+    runtime.compResult = null;
     runtime.golden = null;
     runtime.goldenIn = randomGoldenDelay();
+    runtime.preworkout = null;
+    runtime.preworkoutIn = randomPreworkoutDelay();
     recalc();
     saveGame();
     closeModal();
     refreshAll();
+    refreshGymBackground();
     notify('Spielstand gelöscht. Neuer Start!');
   });
 }

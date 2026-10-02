@@ -3,7 +3,6 @@
 // Platzhalter: {count} = wie viele man von dem Gebäude hat
 
 const GYM_ANNOUNCEMENTS = {
-  icon: '📣',
   name: 'Gym-Durchsage',
   lines: [
     'Bitte die Hanteln nach dem Training zurücklegen. Danke!',
@@ -96,16 +95,34 @@ const BUBBLES = {
     'Version #8.142 von dir hat gerade einen neuen Rekord aufgestellt.',
     'Alle {count} Multiversen sind sich einig: mehr Gains.',
   ],
+  timegym: [
+    'Morgen hast du schon trainiert. Glaub mir, ich war dort.',
+    'Wir haben die Leg Days aus der Vergangenheit gelöscht. Hoppla.',
+    'Zurück in die Zukunft – diesmal mit Bizeps.',
+  ],
+  godgym: [
+    'Zeus macht heute Brust. Bitte nicht stören.',
+    'Herkules sucht einen Spotter. Mutige vor!',
+    'Ambrosia-Shakes: 9000 g Protein pro Portion.',
+  ],
+  blackhole: [
+    'Hier wiegt eine 5-kg-Hantel ungefähr eine Million Tonnen.',
+    'Wer dem Rack zu nahe kommt, kommt nicht mehr zurück.',
+  ],
+  bigbang: [
+    'Vor 13,8 Mrd. Jahren: der erste Satz. Seitdem keine Pause.',
+    'Alles, was es gibt, entstand aus einem einzigen Pump.',
+  ],
 };
 
 // Alle Sprüche, die gerade möglich sind (Gym-Durchsagen + besessene, nicht gesperrte Gebäude)
 function bubblePool() {
-  const pool = GYM_ANNOUNCEMENTS.lines.map(text => ({ icon: GYM_ANNOUNCEMENTS.icon, name: GYM_ANNOUNCEMENTS.name, text }));
+  const pool = GYM_ANNOUNCEMENTS.lines.map(text => ({ px: ['mic'], name: GYM_ANNOUNCEMENTS.name, text }));
   for (const b of BUILDINGS) {
     const count = state.buildings[b.id];
     if (!count || isLegLocked(b) || !BUBBLES[b.id]) continue;
     for (const line of BUBBLES[b.id]) {
-      pool.push({ icon: b.icon, name: b.name, text: line.replace('{count}', fmt(count)) });
+      pool.push({ px: { building: b.id }, name: b.name, text: line.replace('{count}', fmt(count)) });
     }
   }
   return pool;

@@ -4,7 +4,12 @@
 const D = { gps: 0, gpsBase: 0, clickPower: 1, perBuilding: {}, trophyMult: 1, achMult: 1, strength: null };
 
 // Laufzeit-Zustand, der nicht gespeichert wird.
-const runtime = { buff: null, goldenIn: 0, golden: null, comp: null, achTimer: 0 };
+const runtime = {
+  buff: null, goldenIn: 0, golden: null,                 // goldener Proteinriegel → Pump (Gains/s)
+  clickBuff: null, preworkoutIn: 0, preworkout: null,    // fliegende Pre-Workout-Dose → Klick-Boost
+  comp: null, compResult: null,                          // Wettkampf
+  achTimer: 0, lastClickAt: 0, clickTimes: [],
+};
 
 const hasUpgrade = id => state.upgrades.includes(id);
 const hasTU = id => state.trophyUpgrades.includes(id);
@@ -72,7 +77,9 @@ function recalc() {
     else if (e.type === 'click') clickMult *= e.mult;
     else if (e.type === 'clickGps') clickGpsPct += e.pct;
     else if (e.type === 'global') globalMult *= e.mult;
+    else if (e.type === 'synergy') buildingMult[e.target] *= 1 + e.pct * state.buildings[e.source];
   }
+  globalMult *= 1 + themeBonus();
   if (hasTU('talent')) clickMult *= 3;
 
   // Skill-Tree
@@ -102,7 +109,8 @@ function recalc() {
 
   D.strength = strengthInfo(state.strengthClicks);
   const perLevel = hasSkill('style_power2') ? 0.06 : 0.03;
-  D.clickPower = clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult * D.xpMult + D.gps * clickGpsPct;
+  D.clickBuffMult = runtime.clickBuff ? runtime.clickBuff.mult : 1;
+  D.clickPower = (clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult * D.xpMult + D.gps * clickGpsPct) * D.clickBuffMult;
 }
 
 // Bonus pro nicht ausgegebener Trophäe
@@ -118,7 +126,17 @@ function addGains(amount) {
 
 // --- Klicken --------------------------------------------------------------
 
+// Für versteckte Erfolge: wann wurde zuletzt / wie oft in letzter Zeit geklickt?
+const PAGE_OPENED = performance.now();
+const clickedRecently = sec => runtime.lastClickAt > 0 && performance.now() - runtime.lastClickAt < sec * 1000;
+const idleSeconds = () => (performance.now() - Math.max(runtime.lastClickAt, PAGE_OPENED)) / 1000;
+const clicksInLast = sec => runtime.clickTimes.filter(t => performance.now() - t < sec * 1000).length;
+
 function doClick() {
+  const now = performance.now();
+  runtime.lastClickAt = now;
+  runtime.clickTimes.push(now);
+  if (runtime.clickTimes.length > 30) runtime.clickTimes.shift();
   const amount = D.clickPower;
   state.runClicks++;
   state.allTimeClicks++;
@@ -239,6 +257,7 @@ function startRebirth() {
   state.experience += xp;
   state.experienceTotal += xp;
   if (gain >= 1) state.prestigeCount++; // zählt für Erfolge & Wettkampf-Stufe nur, wenn es Trophäen gab
+  if (gain === 0 && xp === 0) state.pointlessRebirths++;
   state.rebirths++;
 
   state.gains = 0;
@@ -248,6 +267,7 @@ function startRebirth() {
   state.upgrades = [];
   for (const b of BUILDINGS) state.buildings[b.id] = 0;
   runtime.buff = null;
+  runtime.clickBuff = null;
   runtime.comp = null;
 
   state.rebirthPending = true;
@@ -286,6 +306,31 @@ function buyTrophyUpgrade(id) {
   state.trophies -= t.cost;
   state.trophyUpgrades.push(id);
   recalc();
+  return true;
+}
+
+// --- Gym-Hintergründe (mit Trophäen kaufen) -------------------------------
+
+// Jeder gekaufte Hintergrund gibt dauerhaft seinen Bonus – egal welcher gerade aktiv ist
+function themeBonus() {
+  return state.themes.reduce((sum, id) => sum + (THEME_MAP[id] ? THEME_MAP[id].bonus : 0), 0);
+}
+
+function buyTheme(id) {
+  const t = THEME_MAP[id];
+  if (!t || state.themes.includes(id) || state.trophies < t.cost) return false;
+  state.trophies -= t.cost;
+  state.themes.push(id);
+  state.theme = id;
+  recalc();
+  saveGame();
+  return true;
+}
+
+function setTheme(id) {
+  if (!state.themes.includes(id)) return false;
+  state.theme = id;
+  saveGame();
   return true;
 }
 
@@ -356,6 +401,44 @@ function claimGolden() {
   return `🍫 Glückstreffer! +${fmt(bonus)} Gains`;
 }
 
+// --- Fliegende Pre-Workout-Dose -------------------------------------------
+// Taucht alle 4–8 Minuten auf und fliegt quer über den Bildschirm. Wer sie erwischt,
+// bekommt 30 Sekunden lang ×5 auf Klicks – und der Athlet schwitzt.
+
+const PREWORKOUT_MULT = 5;
+const PREWORKOUT_TIME = 30;
+
+function randomPreworkoutDelay() {
+  return 240 + Math.random() * 240;
+}
+
+function tickPreworkout(dt) {
+  if (runtime.clickBuff) {
+    runtime.clickBuff.timeLeft -= dt;
+    if (runtime.clickBuff.timeLeft <= 0) runtime.clickBuff = null;
+  }
+  if (runtime.preworkout) {
+    runtime.preworkout.life -= dt;
+    if (runtime.preworkout.life <= 0) {
+      runtime.preworkout = null;
+      runtime.preworkoutIn = randomPreworkoutDelay();
+    }
+    return;
+  }
+  if (state.runClicks < 30) return; // erst wenn man schon ein bisschen trainiert hat
+  runtime.preworkoutIn -= dt;
+  if (runtime.preworkoutIn <= 0) runtime.preworkout = { life: 9 };
+}
+
+function claimPreworkout() {
+  runtime.preworkout = null;
+  runtime.preworkoutIn = randomPreworkoutDelay();
+  state.preworkoutClicks++;
+  runtime.clickBuff = { name: 'Pre-Workout', mult: PREWORKOUT_MULT, timeLeft: PREWORKOUT_TIME };
+  recalc();
+  return `🔥 Pre-Workout! Klicks ×${PREWORKOUT_MULT} für ${PREWORKOUT_TIME} Sekunden!`;
+}
+
 // --- Wettkämpfe (selten, bringen Trophäen) --------------------------------
 
 const COMP_NAMES = ['Stadtmeisterschaft', 'Landesmeisterschaft', 'Staatsmeisterschaft', 'Europameisterschaft', 'Weltmeisterschaft', 'Mr. Olympia'];
@@ -384,10 +467,12 @@ function tickCompetition(dt) {
     state.competitionsWon++;
     recalc();
     Sound.win();
+    runtime.compResult = { won: true, timeLeft: 4 };
     notify(`🏆 Du hast die ${c.name} gewonnen! +${c.reward} ${c.reward === 1 ? 'Trophäe' : 'Trophäen'}`, 'gold');
   } else {
     state.competitionsLost++;
     Sound.lose();
+    runtime.compResult = { won: false, timeLeft: 4 };
     notify(`😤 Knapp verloren: ${c.clicks} / ${c.required} Wiederholungen. Nächstes Mal!`);
   }
   runtime.comp = null;
@@ -417,6 +502,11 @@ function startCompetition() {
   c.clicks = 0;
 }
 
+// Der Gegner schafft genau so viele Wiederholungen, wie man zum Sieg braucht – gleichmäßig verteilt
+function opponentReps(c) {
+  return Math.min(c.required, Math.floor(c.required * (1 - Math.max(0, c.timeLeft) / c.duration)));
+}
+
 // --- Erfolge --------------------------------------------------------------
 
 function checkAchievements() {
@@ -443,6 +533,11 @@ function tick(dt) {
     runtime.buff.timeLeft -= dt;
     if (runtime.buff.timeLeft <= 0) runtime.buff = null;
   }
+  if (runtime.compResult) {
+    runtime.compResult.timeLeft -= dt;
+    if (runtime.compResult.timeLeft <= 0) runtime.compResult = null;
+  }
+  tickPreworkout(dt);
   recalc();
   addGains(D.gps * dt);
   tickGolden(dt);

@@ -177,6 +177,21 @@ function floorShadow(s, cx, half) {
   s.rect(cx - half, 77, half * 2 + 1, 2, PAL.shadow);
 }
 
+// Schweiß: null = trocken, sonst Animationsbild 0–3 (wird von renderPixelCharacter gesetzt)
+let SWEAT_FRAME = null;
+
+function drawSweat(s, cx, cy) {
+  if (SWEAT_FRAME === null) return;
+  const drops = [[7, -3, 0], [-6, -1, 2], [5, 3, 1], [-3, -6, 3]]; // Versatz zum Kopf + Phase
+  for (const [dx, dy, phase] of drops) {
+    const fall = ((SWEAT_FRAME + phase) % 4) * 2; // Tropfen rutschen nach unten
+    s.part(() => {
+      s.set(cx + dx, cy + dy + fall, '#9fd8ff');
+      s.set(cx + dx, cy + dy + fall + 1, '#5fb4f0');
+    }, '#2f6fa5');
+  }
+}
+
 // facing: 'right' (Profil, Blick nach rechts) oder 'up' (liegt auf dem Rücken)
 function drawHead(s, cx, cy, facing) {
   s.part(() => {
@@ -197,6 +212,7 @@ function drawHead(s, cx, cy, facing) {
       s.rect(cx + 3, cy - 4, 1, 2, PAL.skinShade);
     }
   });
+  drawSweat(s, cx, cy);
 }
 
 function drawLegSide(s, d, hip, knee, ankle, { far = false, press = false } = {}) {
@@ -518,8 +534,23 @@ const SCENES = {
   squat: sceneSquat,
 };
 
-function renderPixelCharacter(canvas, exercise, muscle, f, legMode = 'normal') {
-  const s = new PixelSprite(PIX, PIX);
-  SCENES[exercise](s, bodyDims(muscle, legMode), f);
-  s.paint(canvas.getContext('2d'));
+// Farben des Gegners beim Wettkampf (andere Haut, Haare, Stirnband und rote Shorts)
+const OPPONENT_PAL = {
+  skin: '#c99470', skinShade: '#a0704a', skinDark: '#7d5434', skinLight: '#e0b08a',
+  hair: '#111111', band: '#3fa56f', shorts: '#d83a3a', shortsShade: '#9c2424',
+};
+
+// opts.sweat: Schweiß-Animationsbild (0–3) oder null, opts.pal: andere Farben (z. B. OPPONENT_PAL)
+function renderPixelCharacter(canvas, exercise, muscle, f, legMode = 'normal', opts = {}) {
+  const saved = { ...PAL };
+  if (opts.pal) Object.assign(PAL, opts.pal);
+  SWEAT_FRAME = opts.sweat == null ? null : opts.sweat;
+  try {
+    const s = new PixelSprite(PIX, PIX);
+    SCENES[exercise](s, bodyDims(muscle, legMode), f);
+    s.paint(canvas.getContext('2d'));
+  } finally {
+    Object.assign(PAL, saved);
+    SWEAT_FRAME = null;
+  }
 }

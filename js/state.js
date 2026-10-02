@@ -19,6 +19,8 @@ function defaultState() {
     trophiesWon: 0,      // durch Wettkämpfe gewonnene Trophäen (gesamt)
     trophyUpgrades: [],
     skills: [],          // Skill-Tree – bleibt bis zur nächsten Wiedergeburt
+    themes: ['classic'], // gekaufte Gym-Hintergründe
+    theme: 'classic',    // aktiver Gym-Hintergrund
     achievements: [],
     prestigeCount: 0,    // Wiedergeburten mit Trophäen-Gewinn
     rebirths: 0,         // alle Wiedergeburten
@@ -28,6 +30,8 @@ function defaultState() {
     playTime: 0,
     runTime: 0,
     goldenClicks: 0,
+    preworkoutClicks: 0,
+    pointlessRebirths: 0,
     competitionsWon: 0,
     competitionsLost: 0,
     competitionTimer: 20 * 60,

@@ -1,0 +1,359 @@
+// Pixel-Icons (20×20) für Upgrades, Erfolge, Trophäen-Shop und Skill-Tree – im Stil des Athleten.
+// Ein Icon wird beschrieben als:
+//   ['motiv', farbe?]                    → eines der Motive unten (Farbe optional)
+//   { building: id, tier?, synergy? }    → Gebäude-Sprite, mit farbigem Rahmen je Upgrade-Stufe
+
+const ICON_SIZE = 20;
+const TIER_COLORS = ['#cd7f32', '#c0c0c0', '#ffd34d', '#4cd18a', '#ff4d6d', '#7fe8ff', '#c77dff'];
+
+// Etwas dunklere Variante einer Farbe (für Ränder und Prägungen)
+function darken(hex, factor = 0.72) {
+  const [r, g, b] = hexToRgba(hex);
+  return '#' + [r, g, b].map(v => Math.round(v * factor).toString(16).padStart(2, '0')).join('');
+}
+
+const ICON_DRAW = {
+  glove(s, c = '#8a5cff') {
+    s.part(() => {
+      for (const [x, top] of [[6, 3], [8, 2], [10, 2], [12, 3]]) s.rect(x, top, 2, 9 - top, c);
+      s.rect(6, 8, 8, 8, c);
+      s.rect(3, 10, 3, 3, c);
+      s.rect(5, 15, 10, 3, '#3a3f49');
+    });
+    if (c === '#eeeeee') for (const [x, y] of [[3, 4], [16, 6], [15, 2], [2, 7]]) s.set(x, y, '#ffffff');
+  },
+  bolt(s, c = '#ffd34d') {
+    s.part(() => {
+      s.limb(12, 1, 6, 10, 1.6, 1.6, c);
+      s.limb(6, 10, 13, 10, 1.6, 1.6, c);
+      s.limb(13, 10, 7, 18, 1.6, 1.2, c);
+    });
+  },
+  belt(s, c = '#8a5a2b') {
+    s.part(() => {
+      s.rect(1, 7, 18, 6, c);
+      s.rect(7, 6, 6, 8, '#b4bcc7');
+      s.rect(9, 8, 2, 4, '#3a3f49');
+    });
+  },
+  bandage(s, c = '#e8c39e') {
+    s.part(() => s.limb(4, 16, 16, 4, 3.2, 3.2, c));
+    for (let i = 0; i < 5; i++) s.set(7 + i * 2, 13 - i * 2, '#b88a5e');
+  },
+  brain(s, c = '#ff9ec1') {
+    s.part(() => { s.disc(7, 9, 5, c); s.disc(13, 9, 5, c); s.disc(10, 12, 4.5, c); });
+    s.line(10, 5, 10, 15, '#d9789c');
+    s.line(5, 8, 7, 11, '#d9789c');
+    s.line(13, 7, 15, 10, '#d9789c');
+  },
+  rope(s, c = '#c9a227') {
+    s.part(() => { for (let i = 0; i < 5; i++) s.limb(2 + i * 3, i % 2 ? 6 : 14, 5 + i * 3, i % 2 ? 14 : 6, 1.4, 1.4, c); });
+  },
+  bento(s) {
+    s.part(() => {
+      s.rect(2, 5, 16, 12, '#3a2410');
+      s.rect(3, 6, 7, 10, '#f2f2f2');
+      s.rect(11, 6, 6, 5, '#3fa56f');
+      s.rect(11, 12, 6, 4, '#d83a3a');
+    });
+  },
+  calendar(s) {
+    s.part(() => {
+      s.rect(3, 4, 14, 14, '#f2f2f2');
+      s.rect(3, 4, 14, 4, '#d83a3a');
+      s.rect(6, 2, 2, 4, '#9aa1ab');
+      s.rect(12, 2, 2, 4, '#9aa1ab');
+    });
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) s.set(5 + c * 3, 10 + r * 3, '#9aa1ab');
+    s.rect(14, 15, 2, 2, '#d83a3a');
+  },
+  moon(s, c = '#ffe08a') {
+    s.part(() => { s.disc(9, 10, 7, c); s.disc(13, 7, 6, null); });
+    s.rect(15, 12, 3, 1, '#cfe8f0'); s.set(16, 13, '#cfe8f0'); s.rect(15, 14, 3, 1, '#cfe8f0');
+  },
+  foot(s, c = '#f2b98a') {
+    s.part(() => { s.limb(8, 2, 8, 13, 3, 2.2, c); s.rect(6, 13, 10, 4, c); });
+  },
+  flask(s, c = '#7fd3ff') {
+    s.part(() => {
+      s.rect(8, 2, 4, 6, '#cfe8f0');
+      s.rect(7, 2, 6, 1, '#cfe8f0');
+      s.disc(10, 13, 6, '#cfe8f0');
+      s.recolor(0, 12, 20, 8, c);
+    });
+    s.set(9, 14, '#ffffff'); s.set(12, 13, '#ffffff'); s.set(10, 9, '#ffffff');
+  },
+  leaf(s, c = '#3fa56f') {
+    s.part(() => { s.disc(9, 9, 6, c); s.disc(12, 12, 5, c); });
+    s.line(5, 15, 14, 6, '#2a7a3c');
+    s.line(2, 18, 5, 15, '#2a7a3c');
+  },
+  pillar(s, c = '#d9d2c0') {
+    s.part(() => {
+      for (let j = 0; j < 4; j++) s.rect(8 - j * 2, 2 + j, 4 + j * 4, 1, c);
+      s.rect(2, 6, 16, 2, c);
+      for (const x of [4, 9, 14]) s.rect(x, 8, 2, 8, c);
+      s.rect(2, 16, 16, 2, c);
+    });
+  },
+  star(s, c = '#ffd34d') {
+    s.part(() => {
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+        s.limb(10, 10.5, 10 + Math.cos(a) * 8.5, 10.5 + Math.sin(a) * 8.5, 2.6, 0.5, c);
+      }
+    });
+  },
+  link(s, c = '#9aa1ab') {
+    s.part(() => {
+      for (const x of [7, 13]) { drawRing(s, x, 10, 4.2, c); drawRing(s, x, 10, 3.5, c); }
+    });
+  },
+  bar(s) { // goldener Proteinriegel
+    s.part(() => {
+      s.rect(2, 6, 16, 8, '#ffd34d');
+      s.rect(2, 6, 16, 2, '#fff1a0');
+      s.rect(2, 12, 16, 2, '#c9a227');
+      s.rect(1, 7, 1, 6, '#c9a227');
+      s.rect(18, 7, 1, 6, '#c9a227');
+      s.rect(7, 8, 6, 4, '#8a5a2b');
+    });
+    s.set(9, 9, '#ffd34d'); s.set(10, 10, '#ffd34d');
+  },
+  tub(s, c = '#d83a3a') { // Pre-Workout-Dose
+    s.part(() => {
+      s.rect(4, 5, 12, 13, c);
+      s.rect(3, 2, 14, 4, '#202329');
+      s.rect(4, 9, 12, 6, '#202329');
+    });
+    for (const [x, y] of [[11, 10], [10, 11], [9, 12], [10, 12], [11, 12], [10, 13], [9, 14]]) s.set(x, y, '#ffd34d');
+  },
+  medal(s, c = '#ffd34d') {
+    s.part(() => { s.limb(6, 1, 9, 9, 1.6, 1.6, '#d83a3a'); s.limb(14, 1, 11, 9, 1.6, 1.6, '#2f6fed'); });
+    s.part(() => s.disc(10, 13, 5, c));
+    drawRing(s, 10, 13, 3, darken(c));
+  },
+  crown(s) {
+    s.part(() => {
+      s.rect(3, 9, 14, 7, '#ffd34d');
+      for (const x of [3, 10, 17]) s.limb(x, 10, x, 4, 1.2, 1, '#ffd34d');
+    });
+    s.set(6, 12, '#d83a3a'); s.set(10, 12, '#2f6fed'); s.set(14, 12, '#4cd18a');
+  },
+  chicken(s) {
+    s.part(() => { s.disc(9, 11, 5, '#f2f2f2'); s.disc(13, 6, 3, '#f2f2f2'); s.rect(12, 2, 3, 2, '#d83a3a'); });
+    s.set(16, 6, '#ffb347'); s.set(17, 6, '#ffb347'); s.set(14, 5, '#111111');
+    s.line(8, 16, 7, 19, '#ffb347'); s.line(11, 16, 12, 19, '#ffb347');
+  },
+  arm(s, c = '#f2b98a') {
+    s.part(() => {
+      s.limb(2, 16, 11, 15, 2.6, 2.4, c);
+      s.disc(7, 12, 4, c);
+      s.limb(11, 15, 13, 6, 2.2, 2, c);
+      s.disc(13, 4, 2.6, c);
+    });
+  },
+  burger(s) {
+    s.part(() => {
+      s.rect(4, 4, 12, 1, '#d9a04a');
+      s.rect(3, 5, 14, 3, '#d9a04a');
+      s.rect(2, 8, 16, 2, '#3fa56f');
+      s.rect(3, 10, 14, 3, '#6b3a1f');
+      s.rect(3, 10, 14, 1, '#ffd34d');
+      s.rect(3, 13, 14, 3, '#d9a04a');
+    });
+    s.set(7, 5, '#fff1c1'); s.set(11, 6, '#fff1c1'); s.set(14, 5, '#fff1c1');
+  },
+  heart(s, c = '#ff4d6d') {
+    s.part(() => {
+      s.disc(7, 8, 4, c);
+      s.disc(13, 8, 4, c);
+      for (let j = 0; j < 8; j++) s.rect(3 + j, 10 + j, 14 - 2 * j, 1, c);
+    });
+  },
+  trophy(s, c = '#ffd34d') {
+    s.part(() => {
+      s.rect(5, 3, 10, 6, c);
+      s.disc(10, 9, 5, c);
+      s.rect(2, 4, 3, 1, c); s.rect(2, 4, 1, 4, c); s.rect(2, 7, 3, 1, c);
+      s.rect(15, 4, 3, 1, c); s.rect(17, 4, 1, 4, c); s.rect(15, 7, 3, 1, c);
+      s.rect(9, 13, 2, 3, c);
+      s.rect(6, 16, 8, 2, '#8a5a2b');
+    });
+  },
+  finger(s) {
+    s.part(() => { s.rect(8, 2, 3, 9, '#f2b98a'); s.rect(5, 9, 10, 8, '#f2b98a'); });
+    s.rect(6, 12, 8, 1, '#cf8a5a');
+  },
+  flame(s, c = '#ff7a1a') {
+    s.part(() => {
+      s.disc(10, 13, 5, c);
+      s.limb(10, 13, 10, 2, 4, 0.5, c);
+      s.limb(10, 13, 5, 5, 3, 0.5, c);
+      s.limb(10, 13, 15, 6, 3, 0.5, c);
+    });
+    s.disc(10, 14, 2.5, '#ffd34d');
+    s.limb(10, 14, 10, 9, 1.8, 0.5, '#ffd34d');
+  },
+  coin(s, c = '#ffd34d') {
+    s.part(() => s.disc(10, 10, 7, c));
+    drawRing(s, 10, 10, 5, darken(c));
+    s.rect(9, 7, 2, 6, darken(c));
+  },
+  bag(s) {
+    s.part(() => { s.disc(10, 12, 6, '#c9a227'); s.rect(8, 4, 4, 3, '#c9a227'); });
+    s.rect(7, 6, 6, 1, '#8a5a2b');
+    s.rect(9, 9, 2, 6, '#8a5a2b'); s.rect(8, 10, 4, 1, '#8a5a2b'); s.rect(8, 13, 4, 1, '#8a5a2b');
+  },
+  clock(s) {
+    s.part(() => s.disc(10, 10, 7, '#f2f2f2'));
+    s.line(10, 10, 10, 5, '#222222');
+    s.line(10, 10, 13, 12, '#222222');
+  },
+  gear(s, c = '#9aa1ab') {
+    s.part(() => {
+      s.disc(10, 10, 5.5, c);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        s.rect(10 + Math.cos(a) * 7 - 1, 10 + Math.sin(a) * 7 - 1, 3, 3, c);
+      }
+      s.disc(10, 10, 2, null);
+    });
+  },
+  factory(s) {
+    s.part(() => {
+      s.rect(2, 10, 16, 8, '#9aa1ab');
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s.rect(2 + i * 5, 7 + j, 1 + j * 2, 1, '#9aa1ab');
+      s.rect(14, 3, 3, 8, '#7a8290');
+    });
+    s.rect(4, 13, 2, 2, '#ffe08a'); s.rect(9, 13, 2, 2, '#ffe08a');
+    s.disc(16, 2, 1.2, '#cfd3d8');
+  },
+  dumbbell(s, c = '#202329') {
+    s.part(() => {
+      s.rect(5, 9, 10, 2, '#b4bcc7');
+      s.rect(2, 5, 3, 10, c); s.rect(15, 5, 3, 10, c);
+      s.rect(5, 7, 2, 6, c); s.rect(13, 7, 2, 6, c);
+    });
+  },
+  tree(s) {
+    s.part(() => {
+      s.rect(9, 12, 3, 7, '#8a5a2b');
+      s.disc(10, 8, 6, '#3fa56f');
+      s.disc(6, 10, 4, '#3fa56f');
+      s.disc(14, 10, 4, '#3fa56f');
+    });
+  },
+  arrows(s, c = '#4aa3df') {
+    s.part(() => {
+      drawRing(s, 10, 10, 6.5, c); drawRing(s, 10, 10, 5.8, c);
+      s.disc(16, 6, 2.2, null); s.disc(4, 14, 2.2, null);
+      s.rect(13, 2, 4, 2, c); s.rect(16, 2, 2, 4, c);
+      s.rect(3, 16, 4, 2, c); s.rect(2, 14, 2, 4, c);
+    });
+  },
+  brush(s) {
+    s.part(() => { s.limb(3, 18, 11, 9, 1.4, 1.4, '#8a5a2b'); s.limb(11, 9, 16, 3, 2.4, 2, '#ff4d9a'); });
+    s.rect(11, 9, 2, 2, '#b4bcc7');
+  },
+  target(s) {
+    s.part(() => {
+      s.disc(10, 10, 7, '#d83a3a');
+      s.disc(10, 10, 5, '#f2f2f2');
+      s.disc(10, 10, 3, '#d83a3a');
+      s.disc(10, 10, 1.2, '#f2f2f2');
+    });
+  },
+  mic(s) {
+    s.part(() => { s.disc(10, 6, 4, '#9aa1ab'); s.rect(9, 10, 2, 7, '#202329'); s.rect(6, 17, 8, 2, '#202329'); });
+    s.set(9, 5, '#cfd3d8'); s.set(11, 7, '#cfd3d8');
+  },
+  owl(s) {
+    s.part(() => { s.disc(10, 11, 7, '#8a5a2b'); s.rect(4, 3, 2, 3, '#8a5a2b'); s.rect(14, 3, 2, 3, '#8a5a2b'); });
+    s.disc(7, 9, 2.5, '#f2f2f2'); s.disc(13, 9, 2.5, '#f2f2f2');
+    s.set(7, 9, '#111111'); s.set(13, 9, '#111111'); s.set(10, 12, '#ffb347');
+  },
+  sun(s) {
+    s.part(() => s.disc(10, 13, 5, '#ffd34d'));
+    for (const [x, y] of [[10, 3], [3, 8], [17, 8], [5, 4], [15, 4]]) s.limb(10, 13, x, y, 0.6, 0.6, '#ffd34d');
+    s.part(() => s.rect(1, 15, 18, 4, '#2f8fd8'));
+  },
+  hourglass(s) {
+    s.part(() => {
+      s.rect(4, 1, 12, 2, '#8a5a2b');
+      s.rect(4, 17, 12, 2, '#8a5a2b');
+      for (let j = 0; j < 7; j++) {
+        s.rect(5 + j, 3 + j, 10 - 2 * j, 1, '#cfe8f0');
+        s.rect(5 + j, 16 - j, 10 - 2 * j, 1, '#cfe8f0');
+      }
+      s.recolor(0, 13, 20, 4, '#ffd34d');
+    });
+  },
+  dna(s) {
+    s.part(() => {
+      for (let y = 1; y <= 18; y++) {
+        const dx = Math.round(4 * Math.sin(y * 0.55));
+        if (y % 2 === 0) s.rect(Math.min(10 - dx, 10 + dx), y, Math.abs(2 * dx) + 1, 1, '#9aa1ab');
+        s.set(10 + dx, y, '#4aa3df');
+        s.set(10 - dx, y, '#ff4d6d');
+      }
+    });
+  },
+  lock(s) {
+    s.part(() => {
+      s.rect(5, 9, 10, 9, '#6b737e');
+      s.rect(6, 4, 2, 6, '#6b737e'); s.rect(12, 4, 2, 6, '#6b737e'); s.rect(6, 3, 8, 2, '#6b737e');
+    });
+    s.rect(9, 12, 2, 3, '#202329');
+  },
+  question(s) {
+    s.part(() => {
+      s.rect(6, 3, 8, 2, '#9aa1ab'); s.rect(12, 5, 2, 4, '#9aa1ab');
+      s.rect(9, 9, 4, 2, '#9aa1ab'); s.rect(9, 11, 2, 3, '#9aa1ab');
+      s.rect(9, 16, 2, 2, '#9aa1ab'); s.rect(6, 5, 2, 2, '#9aa1ab');
+    });
+  },
+};
+
+const ICON_CACHE = {};
+
+function iconKey(px) {
+  return Array.isArray(px) ? px.join('|') : `${px.building}|${px.tier}|${px.synergy}`;
+}
+
+function iconURL(px) {
+  const key = iconKey(px);
+  if (ICON_CACHE[key]) return ICON_CACHE[key];
+  const c = document.createElement('canvas');
+  c.width = ICON_SIZE;
+  c.height = ICON_SIZE;
+  const ctx = c.getContext('2d');
+  if (Array.isArray(px)) {
+    const s = new PixelSprite(ICON_SIZE, ICON_SIZE);
+    const [motif, color] = px;
+    (ICON_DRAW[motif] || ICON_DRAW.question)(s, color);
+    s.paint(ctx);
+  } else {
+    // Gebäude-Sprite, bei Upgrades mit farbigem Rahmen (Stufe) bzw. grün (Synergie)
+    const frame = px.synergy ? '#4cd18a' : px.tier != null ? TIER_COLORS[px.tier] : null;
+    if (frame) {
+      ctx.fillStyle = frame;
+      ctx.fillRect(1, 0, 18, 20);
+      ctx.fillRect(0, 1, 20, 18);
+      ctx.fillStyle = '#1b1e24';
+      ctx.fillRect(2, 1, 16, 18);
+      ctx.fillRect(1, 2, 18, 16);
+    }
+    ctx.drawImage(buildingSprite(px.building, 0), 3, 1);
+    if (px.synergy) {
+      ctx.fillStyle = '#4cd18a';
+      ctx.fillRect(14, 15, 5, 1);
+      ctx.fillRect(16, 13, 1, 5);
+    }
+  }
+  return (ICON_CACHE[key] = c.toDataURL());
+}
+
+function iconHTML(px, cls = '') {
+  return `<img class="px-icon ${cls}" src="${iconURL(px)}" alt="">`;
+}

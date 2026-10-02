@@ -38,6 +38,7 @@ const DT = 2; // Sekunden pro Simulationsschritt
 // patches: [[suchen, ersetzen], …] – zum Ausprobieren anderer Balancing-Werte ohne die Spieldateien zu ändern
 function createGame(seed, patches = []) {
   const ctx = {
+    performance: { now: () => 0 },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     notify: () => {},
     Sound: new Proxy({}, { get: () => () => {} }),
@@ -109,6 +110,10 @@ function simulate(cfg) {
       if (isSkill && skillStatus(SKILL_MAP[id]) === 'blocked') continue;
       if (!(isSkill ? buySkill(id) : buyTrophyUpgrade(id))) saving[kind] = true;
     }
+    // Wenn der Trophäen-Shop fertig ist: Hintergründe der Reihe nach kaufen
+    if (!saving.shop && state.trophyUpgrades.length === TROPHY_UPGRADES.length) {
+      for (const t of GYM_THEMES) if (!state.themes.includes(t.id) && !buyTheme(t.id)) break;
+    }
   }
 
   const earnMarks = [[1e3, '1.000 Gains'], [1e6, '1 Mio. Gains'], [1e9, '1 Mrd. Gains'], [1e12, '1 Bio. Gains'], [1e15, '1 Brd. Gains']];
@@ -128,6 +133,7 @@ function simulate(cfg) {
     }
     tick(dt);
     if (runtime.golden) claimGolden();
+    if (runtime.preworkout) claimPreworkout();
     if (runtime.comp && runtime.comp.phase === 'offer') startCompetition();
 
     for (let i = 0; i < 100; i++) {
@@ -157,7 +163,8 @@ function simulate(cfg) {
     if (m >= MAX_MUSCLE) mark('m10', `Maximale Muskeln (Stufe ${MAX_MUSCLE})`);
     if (state.trophyUpgrades.length === TROPHY_UPGRADES.length) mark('tshop', 'Trophäen-Shop komplett');
     if (state.skills.length === 6) mark('skills', 'Skill-Tree komplett (6 Skills)');
-    done = state.buildings.multiverse > 0 && seen.has('tshop') && seen.has('m10') && seen.has('skills');
+    if (state.themes.length === GYM_THEMES.length) mark('themes', 'Alle Gym-Hintergründe gekauft');
+    done = state.buildings.bigbang > 0 && seen.has('tshop') && seen.has('m10') && seen.has('skills');
     if (done) mark('done', '✅ DURCHGESPIELT');
 
     if (snaps.length < checkpoints.length && t >= checkpoints[snaps.length]) {

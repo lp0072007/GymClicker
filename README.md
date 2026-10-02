@@ -10,9 +10,13 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
 - **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (unter 1 Mio. gibt's nichts). Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren
 - **🌳 Skill-Tree „Trainingsstil“**: Mit ⭐ Erfahrung wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)
-- **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
+- **🔗 Synergien & spätes Spiel**: 4 neue Gebäude nach dem Multiversum-Gym (bis zum Urknall-Studio) und Synergie-Upgrades, bei denen ein Gebäude ein anderes verstärkt
+- **🎨 Gym-Hintergründe**: Im Trophäen-Shop gibt es Kellergym, Muscle Beach (Tag/Nacht), Profi-Arena und Raumstation – jeder gekaufte gibt dauerhaft einen kleinen Bonus
+- **🔥 Pre-Workout**: Alle paar Minuten fliegt eine Pre-Workout-Dose über den Bildschirm – anklicken gibt 30 s lang ×5 auf Klicks, und der Athlet schwitzt
+- **🏆 Wettkämpfe**: Als Mini-Spiel gegen einen Gegner auf der Bühne – Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
-- **Erfolge**: Jeder bringt +1 % Gains
+- **Erfolge**: Jeder bringt +1 % Gains – manche sind versteckt
+- **Pixel-Look**: Upgrades, Erfolge, Shop, Skill-Tree und Bonus-Objekte haben Pixel-Icons; Konfetti beim Level-up
 - **Gebäude-Vitrinen**: Jedes gekaufte Gebäude erscheint als Pixel-Sprite im Kauf-Button
 - **💬 Sprechblasen**: Unter dem Gym reden deine Gebäude – Trainingspartner motivieren, Shake-Mixer machen Werbung … je mehr verschiedene Gebäude, desto mehr Sprüche (Klick = nächster)
 - **🔊 8-Bit-Sounds**: direkt im Browser erzeugt, oben ein-/ausschaltbar
@@ -31,7 +35,7 @@ Dann <http://localhost:5173> öffnen. Der Server schaltet den Browser-Cache ab, 
 ```bash
 node tools/balance-sim.js
 ```
-Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 16 h (aktiv) bzw. 46 h (entspannt) reiner Spielzeit.
+Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 21 h (aktiv) bzw. 31 h (entspannt) reiner Spielzeit.
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 
@@ -48,6 +52,7 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/buildingSprites.js` | Pixel-Sprites der Gebäude für die Vitrinen |
 | `js/sound.js` | 8-Bit-Soundeffekte (WebAudio) |
 | `js/bubbles.js` | Sprüche der Gebäude für die Sprechblasen |
+| `js/icons.js` | Pixel-Icons für Upgrades, Erfolge, Shop und Skill-Tree |
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
 | `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
 | `js/main.js` | Start, Spielschleife, Autosave |

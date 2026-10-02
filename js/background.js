@@ -101,10 +101,207 @@ function gymLayout(W) {
 
 // --- Statische Ebenen -----------------------------------------------------
 
-// Hinten: Wand, Spiegel, Schilder, Boden – die Leute laufen davor vorbei
-function buildGymBack(L) {
+function hexColor(c) {
+  return '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+}
+
+// Farbverlauf in groben Stufen (Pixel-Look statt weichem Verlauf)
+function bandColor(from, to, t, steps = 5) {
+  const a = hexToRgba(from), b = hexToRgba(to);
+  const k = Math.round(t * steps) / steps;
+  return hexColor([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k));
+}
+
+// Text in groß (jedes Pixel der Schrift wird zu einem scale×scale-Block)
+function drawBigText(s, text, x, y, color, scale) {
+  for (const ch of text) {
+    const g = GLYPHS[ch];
+    g.forEach((row, j) => [...row].forEach((p, i) => {
+      if (p === '#') s.rect(x + i * scale, y + j * scale, scale, scale, color);
+    }));
+    x += (g[0].length + 1) * scale;
+  }
+}
+
+function drawPalm(s, x, groundY, night) {
+  const trunk = night ? '#4a3420' : '#8a5a2b';
+  const leaf = night ? '#1d5a2e' : '#2f9e4a';
+  s.part(() => {
+    s.limb(x, groundY, x + 2, groundY - 14, 1.8, 1.5, trunk);
+    s.limb(x + 2, groundY - 14, x + 5, groundY - 27, 1.5, 1.2, trunk);
+  });
+  const top = [x + 5, groundY - 28];
+  s.part(() => {
+    for (const [dx, dy] of [[-10, 4], [-7, -3], [0, -6], [8, -3], [11, 4]]) {
+      s.limb(top[0], top[1], top[0] + dx, top[1] + dy, 1.3, 0.6, leaf);
+    }
+    s.disc(top[0] - 1, top[1] + 2, 1.2, '#5a3a1a');
+    s.disc(top[0] + 1, top[1] + 2, 1.2, '#5a3a1a');
+  });
+}
+
+// Hinten: Wand, Spiegel, Schilder, Boden – die Leute laufen davor vorbei. Je Hintergrund-Thema anders.
+const THEME_BACKS = {
+  classic: backClassic,
+
+  // Kellergym: Beton, Rohre, nackte Glühbirnen und Graffiti
+  basement(s, L) {
+    const { W, cx } = L;
+    s.rect(0, 0, W, 6, '#141414');
+    s.rect(0, 2, W, 2, '#6b4a2b');
+    for (let x = 10; x < W; x += 37) s.rect(x, 1, 2, 4, '#4a3018');
+    s.rect(0, 6, W, 42, '#3b3b3e');
+    for (let i = 0; i < W / 5; i++) s.rect((i * 37) % W, 10 + (i * 13) % 34, 3, 2, '#343437');
+    for (let x0 = 15; x0 < W; x0 += 41) {
+      s.line(x0, 8, x0 + 4, 20, '#2b2b2e');
+      s.line(x0 + 4, 20, x0 + 2, 28, '#2b2b2e');
+    }
+    for (const lx of L.lamps) {
+      const bx = lx + 4;
+      for (let j = 0; j < 12; j++) s.rect(bx - (2 + j / 2), 13 + j, 4 + j, 1, '#454549');
+      s.line(bx, 4, bx, 9, '#111111');
+    }
+    s.part(() => { for (const lx of L.lamps) s.disc(lx + 4, 11, 1.6, '#fff1c1'); });
+    s.rect(0, 48, W, 3, '#2a2a2c');
+    s.rect(0, 51, W, 29, '#262628');
+    for (const y of [57, 66, 74]) s.rect(0, y, W, 1, '#2f2f32');
+    s.line(cx + 20, 51, cx + 30, 62, '#1e1e20');
+    s.rect(cx - 38, 58, 76, 22, '#1f1f21');
+    // Graffiti an der Wand
+    s.part(() => {
+      for (const [dx, dy, c] of [[-24, 18, '#ff4d9a'], [22, 30, '#4aa3df'], [-28, 34, '#ffd34d']]) s.disc(cx + dx, dy, 2.5, c);
+      drawBigText(s, 'GYM', cx - 19, 15, '#a6f04a', 3);
+    });
+    s.part(() => {
+      s.rect(4, 8, 19, 9, '#c0392b');
+      drawPixelText(s, 'GYM', 7, 10, '#ffffff');
+    });
+    // Kreidetafel mit Strichliste
+    s.part(() => {
+      s.rect(W - 22, 9, 16, 14, '#1f3a2a');
+      for (let i = 0; i < 4; i++) s.rect(W - 19 + i * 2, 12, 1, 5, '#e6e6e6');
+      s.line(W - 20, 16, W - 12, 12, '#e6e6e6');
+      s.rect(W - 19, 19, 8, 1, '#e6e6e6');
+    });
+  },
+
+  // Muscle Beach: Himmel, Meer, Sand und Palmen – nachts mit Mond und Sternen
+  beach(s, L, night) {
+    const { W, cx } = L;
+    for (let y = 0; y < 36; y++) {
+      s.rect(0, y, W, 1, bandColor(night ? '#0b1026' : '#5fb3e8', night ? '#1c2a55' : '#b5e3f7', y / 35));
+    }
+    if (night) {
+      for (let i = 0; i < W / 3; i++) s.set((i * 53) % W, (i * 17) % 32, '#ffffff');
+      s.part(() => { s.disc(W - 30, 12, 5, '#f2f2d8'); s.set(W - 32, 11, '#d9d9b8'); s.set(W - 28, 14, '#d9d9b8'); });
+    } else {
+      s.part(() => s.disc(W - 30, 12, 6, '#ffd34d'));
+      s.part(() => { s.rect(26, 8, 14, 3, '#ffffff'); s.rect(29, 6, 7, 2, '#ffffff'); });
+      s.part(() => { s.rect(cx + 18, 5, 18, 3, '#ffffff'); s.rect(cx + 22, 3, 8, 2, '#ffffff'); });
+    }
+    s.rect(0, 36, W, 10, night ? '#14305a' : '#2f8fd8');
+    for (let x = 0; x < W; x += 9) s.rect(x, 39 + (x % 3), 4, 1, night ? '#1f4a80' : '#7cc6f0');
+    const sand = night ? '#8a7a52' : '#e8cf8f';
+    s.rect(0, 46, W, 34, sand);
+    for (let i = 0; i < W; i++) s.set((i * 29) % W, 48 + (i * 7) % 30, night ? '#7a6c48' : '#d9bf7f');
+    s.rect(cx - 38, 58, 76, 22, night ? '#7a6c48' : '#dcc180');
+    drawPalm(s, 30, 47, night);
+    drawPalm(s, W - 38, 47, night);
+    s.part(() => {
+      s.rect(8, 16, 2, 30, '#8a5a2b');
+      s.rect(17, 16, 2, 30, '#8a5a2b');
+      s.rect(4, 8, 19, 9, '#a0703a');
+      drawPixelText(s, 'GYM', 7, 10, '#3a2410');
+    });
+    const c = L.clock;
+    s.part(() => s.rect(c.x - 1, c.y + c.r, 2, 46 - c.y - c.r, '#8a5a2b')); // Uhr auf einem Pfahl
+  },
+
+  // Profi-Arena: Tribüne voller Zuschauer, Scheinwerfer, Anzeigetafel und Holzboden
+  arena(s, L) {
+    const { W, cx } = L;
+    const crowd = ['#d83a3a', '#2f6fed', '#ffd34d', '#4cd18a', '#e6e6e6', '#c77dff', '#ff7a1a'];
+    s.rect(0, 0, W, 51, '#141a2e');
+    for (let r = 0; r < 6; r++) {
+      const y = 9 + r * 5;
+      s.rect(0, y, W, 4, '#1d2540');
+      for (let x = r % 2; x < W; x += 3) s.set(x, y + 1, crowd[(x * 7 + r * 13) % crowd.length]);
+    }
+    s.rect(0, 40, W, 2, '#3a4150');
+    for (let x = 0; x < W; x += 20) s.rect(x, 43, 19, 6, ['#c0392b', '#1f4fb8', '#2f9e4a'][(x / 20) % 3]);
+    for (const lx of L.lamps) {
+      for (let j = 0; j < 36; j++) s.rect(lx + 4 - (1 + j / 3), 4 + j, 2 + (2 * j) / 3, 1, '#ffffff14'); // Scheinwerfer-Kegel
+    }
+    s.part(() => { for (const lx of L.lamps) s.rect(lx + 2, 1, 4, 3, '#fff1c1'); });
+    s.part(() => {
+      s.rect(cx - 20, 1, 40, 9, '#111111');
+      drawPixelText(s, 'GYM', cx - 6, 3, '#ff7a1a');
+    });
+    for (const bx of [6, W - 14]) {
+      s.part(() => { s.rect(bx, 10, 8, 18, '#c0392b'); s.rect(bx + 3, 15, 2, 2, '#ffd34d'); s.rect(bx + 2, 20, 4, 1, '#ffd34d'); });
+    }
+    s.rect(0, 51, W, 29, '#a8743f');
+    for (let y = 54; y < 80; y += 4) {
+      s.rect(0, y, W, 1, '#8f5f30');
+      for (let x = (y % 8) * 3; x < W; x += 24) s.rect(x, y - 3, 1, 3, '#8f5f30');
+    }
+    s.rect(cx - 38, 58, 76, 22, '#3a3f49');
+    s.rect(cx - 38, 58, 76, 1, '#ffd34d');
+  },
+
+  // Raumstation: Metallwände, Fenster mit Erde und Sternen, Gitterboden
+  station(s, L) {
+    const { W, cx } = L;
+    s.rect(0, 0, W, 5, '#1b2028');
+    for (let x = 4; x < W; x += 30) s.rect(x, 3, 18, 1, '#7fe8ff');
+    s.rect(0, 5, W, 41, '#2b3340');
+    for (let x = 0; x < W; x += 16) s.rect(x, 5, 1, 41, '#232a35');
+    s.rect(0, 26, W, 1, '#232a35');
+    for (let x = 3; x < W; x += 16) for (const y of [8, 23, 29, 43]) s.set(x, y, '#4a5566');
+    for (let x = 0; x < W; x += 4) s.rect(x, 46, 2, 3, (x / 4) % 2 ? '#ffd34d' : '#1b2028'); // Warnstreifen
+    s.rect(0, 49, W, 2, '#3a4452');
+    s.rect(0, 51, W, 29, '#232a33');
+    for (let y = 53; y < 80; y += 3) s.rect(0, y, W, 1, '#2b3440');
+    for (let x = 1; x < W; x += 3) s.rect(x, 51, 1, 29, '#262e38');
+    s.rect(cx - 38, 58, 76, 22, '#1d232b');
+    // Fenster ins All mit der Erde
+    const wx = cx - 32, wy = 11, ww = 64, wh = 28;
+    s.part(() => {
+      s.rect(wx - 2, wy - 2, ww + 4, wh + 4, '#4a5566');
+      s.rect(wx, wy, ww, wh, '#05070f');
+      for (let i = 0; i < 30; i++) s.set(wx + (i * 23) % ww, wy + (i * 11) % wh, '#ffffff');
+      for (let y = wy; y < wy + wh; y++) {
+        for (let x = wx; x < wx + ww; x++) {
+          const d = Math.hypot(x - (cx + 16), y - (wy + wh + 8));
+          if (d <= 22) s.set(x, y, d > 20 ? '#7fd3ff' : ((x * 3 + y * 5) % 7 < 2 ? '#3fa56f' : '#2f6fed'));
+        }
+      }
+    });
+    s.part(() => {
+      s.rect(4, 8, 19, 9, '#1f6f8b');
+      drawPixelText(s, 'GYM', 7, 10, '#7fe8ff');
+    });
+  },
+};
+
+// Themen, deren Bild von der Tageszeit abhängt (wird dann bei Tag/Nacht-Wechsel neu gebaut)
+const DAY_NIGHT_THEMES = ['beach'];
+
+function buildGymBack(L, theme = 'classic', night = false) {
+  const s = new PixelSprite(L.W, BG_H);
+  (THEME_BACKS[theme] || THEME_BACKS.classic)(s, L, night);
+  // Ziffernblatt der Wanduhr (Zeiger kommen in drawGymFrame dazu)
+  const c = L.clock;
+  s.part(() => {
+    s.disc(c.x, c.y, c.r, '#e6e6e6');
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) s.set(c.x + dx * (c.r - 1), c.y + dy * (c.r - 1), '#9aa1ab');
+  });
+  return spriteToCanvas(s);
+}
+
+// Das klassische Studio: Ziegelwand, Spiegel, Lampen
+function backClassic(s, L) {
   const { W, cx } = L;
-  const s = new PixelSprite(W, BG_H);
   s.rect(0, 0, W, 4, GYM.ceiling);
   s.rect(0, 4, W, 46, GYM.wall);
   for (const lx of L.lamps) {
@@ -154,13 +351,6 @@ function buildGymBack(L) {
       s.rect(p2 + 3, 21, 6, 1, '#f5b7b1');
     });
   }
-  // Ziffernblatt der Wanduhr (Zeiger kommen in drawGymFrame dazu)
-  const c = L.clock;
-  s.part(() => {
-    s.disc(c.x, c.y, c.r, '#e6e6e6');
-    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) s.set(c.x + dx * (c.r - 1), c.y + dy * (c.r - 1), '#9aa1ab');
-  });
-  return spriteToCanvas(s);
 }
 
 function drawTreadmill(s, ox) {
@@ -219,8 +409,13 @@ function buildGymFront(L) {
   });
 
   if (L.wide) {
-    // Boxsack an der Decke
-    s.line(36, 4, 36, 21, GYM.metalDark);
+    // Boxsack an einem Gestell (passt so in jeden Hintergrund, auch an den Strand)
+    s.part(() => {
+      s.rect(29, 14, 2, 47, GYM.metal);
+      s.rect(29, 14, 9, 2, GYM.metal);
+      s.rect(26, 60, 8, 2, GYM.metal);
+    });
+    s.line(36, 16, 36, 21, GYM.metalDark);
     s.part(() => {
       s.rect(33, 22, 7, 15, '#8a2b2b');
       s.rect(34, 21, 5, 1, '#222222');
@@ -287,12 +482,19 @@ function drawClockHands(ctx, c, t) {
 let GYM_LAYERS = null;
 
 function drawGymFrame(ctx, tick) {
+  const time = gymTime();
+  const night = time.h < 6 || time.h >= 22;
+  const theme = state.theme;
+  // Hintergrund-Thema gewechselt (oder bei Muscle Beach Tag ↔ Nacht) → hintere Ebene neu bauen
+  const key = theme + (DAY_NIGHT_THEMES.includes(theme) && night ? '|night' : '');
+  if (GYM_LAYERS.key !== key) {
+    GYM_LAYERS.back = buildGymBack(GYM_LAYERS.L, theme, night);
+    GYM_LAYERS.key = key;
+  }
   const { L, back, front } = GYM_LAYERS;
   const { W } = L;
-  const time = gymTime();
   const crowd = CROWD_BY_HOUR[time.h];
   const seniors = time.h >= SENIOR_HOURS[0] && time.h < SENIOR_HOURS[1];
-  const night = time.h < 6 || time.h >= 22;
   // Vormittags sind die meisten älter (jede dritte Person bleibt jung)
   let n = 0;
   const person = key => (seniors && n++ % 3 !== 2 ? asSenior(PEOPLE[key], n) : PEOPLE[key]);
@@ -302,10 +504,12 @@ function drawGymFrame(ctx, tick) {
   ctx.drawImage(back, 0, 0);
   drawClockHands(ctx, L.clock, time);
 
-  // Nachts brennt nur noch eine Lampe, tagsüber flackert ab und zu eine
-  ctx.fillStyle = GYM.lampOff;
-  if (night) L.lamps.slice(1).forEach(x => ctx.fillRect(x, 2, 8, 2));
-  else if ([0, 1, 3].includes(tick % 90)) ctx.fillRect(L.lamps[L.lamps.length - 1], 2, 8, 2);
+  // Im klassischen Studio brennt nachts nur noch eine Lampe, tagsüber flackert ab und zu eine
+  if (theme === 'classic') {
+    ctx.fillStyle = GYM.lampOff;
+    if (night) L.lamps.slice(1).forEach(x => ctx.fillRect(x, 2, 8, 2));
+    else if ([0, 1, 3].includes(tick % 90)) ctx.fillRect(L.lamps[L.lamps.length - 1], 2, 8, 2);
+  }
 
   // Leute laufen hinten an der Wand vorbei (hinter Laufband & Regal) – je nach Uhrzeit mehr oder weniger
   const path = W + 50;
@@ -372,7 +576,7 @@ function startGymBackground(canvas, stage) {
     if (W % 2) W++; // gerade Breite → Athlet sitzt genau auf dem Pixelraster
     if (GYM_LAYERS && GYM_LAYERS.L.W === W && GYM_LAYERS.scale === scale) return;
     const L = gymLayout(W);
-    GYM_LAYERS = { L, scale, back: buildGymBack(L), front: buildGymFront(L) };
+    GYM_LAYERS = { L, scale, key: null, back: null, front: buildGymFront(L) }; // back baut drawGymFrame passend zum Thema
     canvas.width = W;
     canvas.height = BG_H;
     canvas.style.width = W * scale + 'px';
@@ -395,4 +599,11 @@ function startGymBackground(canvas, stage) {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+}
+
+// Nach dem Wechsel des Hintergrunds sofort neu zeichnen (auch ohne laufende Animation)
+function refreshGymBackground() {
+  if (!GYM_LAYERS) return;
+  GYM_LAYERS.key = null;
+  drawGymFrame(document.getElementById('gymBg').getContext('2d'), 0);
 }

@@ -6,6 +6,7 @@ const AUTOSAVE_MS = 15000;
 function init() {
   const loaded = loadGame();
   runtime.goldenIn = randomGoldenDelay();
+  runtime.preworkoutIn = randomPreworkoutDelay();
   recalc();
   const offline = loaded ? applyOfflineProgress() : null;
 

@@ -155,6 +155,47 @@ const BUILDING_SPRITES = {
       s.disc(7, 9, 1.5, '#ffffff');
     });
   },
+  timegym(s) { // Sanduhr
+    s.part(() => {
+      s.rect(2, 1, 10, 2, '#8a5a2b');
+      s.rect(2, 15, 10, 2, '#8a5a2b');
+      for (let j = 0; j < 6; j++) {
+        s.rect(3 + j, 3 + j, 8 - 2 * j, 1, '#cfe8f0');
+        s.rect(3 + j, 14 - j, 8 - 2 * j, 1, '#cfe8f0');
+      }
+      s.recolor(0, 11, 14, 4, '#ffd34d');
+      s.recolor(0, 3, 14, 2, '#ffd34d');
+    });
+    s.set(7, 9, '#ffd34d'); s.set(7, 10, '#ffd34d');
+  },
+  godgym(s) { // Wolke mit Blitz
+    s.part(() => {
+      s.disc(4, 6, 3, '#e6e6e6');
+      s.disc(8, 5, 4, '#e6e6e6');
+      s.disc(11, 7, 3, '#e6e6e6');
+    });
+    s.part(() => {
+      s.limb(8, 9, 5, 13, 1, 1, '#ffd34d');
+      s.limb(5, 13, 9, 13, 1, 1, '#ffd34d');
+      s.limb(9, 13, 6, 17, 1, 0.6, '#ffd34d');
+    });
+  },
+  blackhole(s) { // Schwarzes Loch mit leuchtendem Ring
+    s.part(() => {
+      s.disc(7, 9, 6.5, '#ff7a1a');
+      s.disc(7, 9, 5, '#5b2a86');
+      s.disc(7, 9, 3.5, '#000000');
+    });
+  },
+  bigbang(s) { // Explosion
+    s.part(() => {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        s.limb(7, 9, 7 + Math.cos(a) * 6.5, 9 + Math.sin(a) * 7.5, 1.6, 0.5, i % 2 ? '#ff7a1a' : '#ffd34d');
+      }
+      s.disc(7, 9, 2.6, '#ffffff');
+    });
+  },
 };
 
 // Hintergrundfarbe der Vitrine pro Gebäude
@@ -162,6 +203,7 @@ const STRIP_BG = {
   partner: '#1f2633', shaker: '#22302f', bench: '#2a2224', squat: '#1f2a33', trainer: '#262626',
   homegym: '#26301f', lab: '#2a2033', legstation: '#2a2a1f', studio: '#1f2433', influencer: '#2d1f33',
   chain: '#1f2d33', olympia: '#1f3324', genlab: '#1f3330', space: '#141a2e', multiverse: '#1e1430',
+  timegym: '#2a2414', godgym: '#262a3a', blackhole: '#0d0a14', bigbang: '#2a1414',
 };
 
 const SPRITE_CACHE = {};
