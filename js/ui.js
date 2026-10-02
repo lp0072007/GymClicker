@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id);
 const UI = {
   buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, oppKey: null, levelKey: null,
-  repFrame: 0, repTimers: [], compPhase: null, goldenEl: null, preworkoutEl: null, statsAt: 0,
+  repFrame: 0, repTimers: [], manualUntil: 0, compPhase: null, goldenEl: null, preworkoutEl: null, statsAt: 0,
+  passiveAcc: 0, passiveRepStart: 0, lastPassiveAt: 0,
 };
 
 function initUI() {
@@ -81,6 +82,8 @@ function onClickerClick(e) {
 
   // Wiederholung animieren: oben → halb → unten
   UI.repTimers.forEach(clearTimeout);
+  UI.manualUntil = performance.now() + 220;
+  UI.passiveRepStart = 0; // eine laufende passive Wiederholung wird vom Klick abgelöst
   UI.repFrame = 1;
   UI.repTimers = [
     setTimeout(() => { UI.repFrame = 0.5; drawCharacter(); }, 90),
@@ -95,14 +98,45 @@ function isSweating() {
   return !!runtime.clickBuff || clicksInLast(1) >= 5;
 }
 
+// Passive Wiederholungen (durch Upgrades) als langsame, ruhige Bewegung:
+// Sobald eine passive Wiederholung "voll" ist, macht der Athlet eine Wiederholung über PASSIVE_REP_MS.
+// Bei sehr vielen passiven Wdh. trainiert er einfach durchgehend in diesem Tempo – nie hektisch.
+const PASSIVE_REP_MS = 2400;
+
+function passiveRepFrame(now) {
+  const rate = passiveRepsPerSecond() * strengthPerClick();
+  const dt = UI.lastPassiveAt ? Math.min(1, (now - UI.lastPassiveAt) / 1000) : 0;
+  UI.lastPassiveAt = now;
+  if (rate <= 0) {
+    UI.passiveAcc = 0;
+    UI.passiveRepStart = 0;
+    return 0;
+  }
+  UI.passiveAcc = Math.min(1, UI.passiveAcc + rate * dt); // kein Rückstau, wenn es schneller ginge
+  if (!UI.passiveRepStart && UI.passiveAcc >= 1) {
+    UI.passiveAcc = 0;
+    UI.passiveRepStart = now;
+  }
+  if (!UI.passiveRepStart) return 0;
+  const t = (now - UI.passiveRepStart) / PASSIVE_REP_MS;
+  if (t >= 1) {
+    UI.passiveRepStart = 0;
+    return 0;
+  }
+  return Math.round(Math.sin(Math.PI * t) * 8) / 8; // weich hoch und runter, in 8 Pixel-Stufen
+}
+
 function drawCharacter() {
+  const now = performance.now();
   const s = D.strength;
   const legs = legMode();
-  const sweat = isSweating() ? Math.floor(performance.now() / 150) % 4 : null;
-  const key = `${s.exercise}|${s.muscle}|${UI.repFrame}|${legs}|${sweat}`;
+  const passiveF = passiveRepFrame(now);
+  const f = now < UI.manualUntil ? UI.repFrame : passiveF; // eigene Klicks haben Vorrang
+  const sweat = isSweating() ? Math.floor(now / 150) % 4 : null;
+  const key = `${s.exercise}|${s.muscle}|${f}|${legs}|${sweat}`;
   if (key !== UI.charKey) {
     UI.charKey = key;
-    renderPixelCharacter($('character'), s.exercise, s.muscle, UI.repFrame, legs, { sweat });
+    renderPixelCharacter($('character'), s.exercise, s.muscle, f, legs, { sweat });
   }
   drawOpponent();
 }
