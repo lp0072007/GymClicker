@@ -18,7 +18,9 @@ function initUI() {
 
   $('upgrades').addEventListener('click', e => {
     const card = e.target.closest('[data-upgrade]');
-    if (card && buyUpgrade(card.dataset.upgrade)) render();
+    if (!card) return;
+    if (buyUpgrade(card.dataset.upgrade)) { Sound.upgrade(); render(); }
+    else Sound.denied();
   });
   $('competitionBox').addEventListener('click', e => {
     if (e.target.closest('[data-comp-start]')) { startCompetition(); render(); }
@@ -28,6 +30,12 @@ function initUI() {
   $('btnSettings').addEventListener('click', openSettings);
   $('btnTrophyShop').addEventListener('click', openTrophyShop);
   $('btnSkillTree').addEventListener('click', openSkillTree);
+  $('btnSound').addEventListener('click', () => {
+    Sound.setMuted(!Sound.muted);
+    updateSoundButton();
+    Sound.buy();
+  });
+  updateSoundButton();
   $('btnPrestige').addEventListener('click', openPrestige);
 
   $('modalClose').addEventListener('click', closeModal);
@@ -35,6 +43,11 @@ function initUI() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
   refreshAll();
+}
+
+function updateSoundButton() {
+  $('btnSound').textContent = Sound.muted ? '🔇' : '🔊';
+  $('btnSound').title = Sound.muted ? 'Ton einschalten' : 'Ton ausschalten';
 }
 
 // Nach Laden/Import/Reset alles neu aufbauen.
@@ -48,6 +61,7 @@ function refreshAll() {
 
 function onClickerClick(e) {
   const amount = doClick();
+  Sound.click();
   const clicker = $('clicker');
   const box = clicker.getBoundingClientRect();
   let x = e.clientX - box.left, y = e.clientY - box.top;
@@ -116,14 +130,21 @@ function buildBuildingRows() {
     const row = document.createElement('button');
     row.className = 'building';
     row.innerHTML = `
-      <span class="b-icon"></span>
-      <span class="b-main">
-        <span class="b-name"></span>
-        <span class="b-cost"></span>
-        <span class="b-info"></span>
+      <span class="b-left">
+        <span class="b-icon"></span>
+        <span class="b-main">
+          <span class="b-name"></span>
+          <span class="b-cost"></span>
+          <span class="b-info"></span>
+        </span>
+        <span class="b-owned"></span>
       </span>
-      <span class="b-owned"></span>`;
-    row.addEventListener('click', () => { if (buyBuilding(b.id)) render(); });
+      <canvas class="b-strip" height="${STRIP_H}"></canvas>`;
+    row.addEventListener('click', () => {
+      if (row.classList.contains('mystery') || row.classList.contains('locked')) return;
+      if (buyBuilding(b.id)) { Sound.buy(); render(); }
+      else Sound.denied();
+    });
     wrap.appendChild(row);
     UI.buildingEls[b.id] = {
       row,
@@ -132,8 +153,22 @@ function buildBuildingRows() {
       cost: row.querySelector('.b-cost'),
       info: row.querySelector('.b-info'),
       owned: row.querySelector('.b-owned'),
+      strip: row.querySelector('.b-strip'),
+      stripKey: null,
     };
   }
+}
+
+// Vitrine im Gebäude-Button: pro gekauftem Gebäude ein Pixel-Sprite
+function updateStrip(b, el, locked) {
+  const cssWidth = el.strip.clientWidth;
+  if (!cssWidth) return;
+  const width = Math.max(SPRITE_W, Math.floor(cssWidth / STRIP_SCALE));
+  const owned = state.buildings[b.id];
+  const key = `${owned}|${width}|${locked}`;
+  if (key === el.stripKey) return;
+  el.stripKey = key;
+  drawBuildingStrip(el.strip, b, owned, width, locked);
 }
 
 function renderBuildings() {
@@ -153,7 +188,11 @@ function renderBuildings() {
       el.cost.textContent = '🔒 Gesperrt';
       el.info.textContent = '🐔 Skip Leg Day – hier wird nicht trainiert';
       el.owned.textContent = state.buildings[b.id] || '';
+      el.strip.hidden = false;
+      updateStrip(b, el, true);
     } else if (visible) {
+      el.strip.hidden = false;
+      updateStrip(b, el, false);
       el.row.classList.remove('locked');
       const n = purchaseCount(b);
       const cost = buildingCost(b, owned, Math.max(n, 1));
@@ -177,6 +216,7 @@ function renderBuildings() {
       el.cost.textContent = `💪 ${fmt(buildingCost(b, 0, 1))}`;
       el.info.textContent = 'Noch nicht entdeckt';
       el.owned.textContent = '';
+      el.strip.hidden = true;
     } else {
       el.row.hidden = true;
     }
@@ -224,6 +264,7 @@ function renderStrength() {
   if (UI.levelKey !== null && levelKey !== UI.levelKey) {
     if (s.exercise === 'posing') notify(`💪 Deine Muskeln sind gewachsen! (Stufe ${s.muscle})`, 'gold');
     else notify(`${ex.icon} Neue Übung: ${ex.name}!`, 'gold');
+    Sound.levelUp();
   }
   UI.levelKey = levelKey;
   drawCharacter();
@@ -317,6 +358,7 @@ function renderGolden() {
     el.style.left = (8 + Math.random() * 80) + 'vw';
     el.style.top = (15 + Math.random() * 65) + 'vh';
     el.addEventListener('click', () => {
+      Sound.golden();
       notify(claimGolden(), 'gold');
       render();
     });
@@ -390,6 +432,7 @@ function renderTrophyShop(body) {
     </div>`;
   body.querySelectorAll('[data-tu]').forEach(btn => btn.addEventListener('click', () => {
     if (buyTrophyUpgrade(btn.dataset.tu)) {
+      Sound.upgrade();
       notify(`${TU_MAP[btn.dataset.tu].icon} ${TU_MAP[btn.dataset.tu].name} gekauft!`, 'gold');
       renderTrophyShop(body);
       render();
@@ -423,7 +466,10 @@ function openPrestige() {
     const got = doPrestige(!!(resetBox && resetBox.checked));
     closeModal();
     refreshAll();
-    if (got) notify(`🔄 Wiedergeburt! +${fmt(got)} 🏆 – auf ein Neues!`, 'gold');
+    if (got) {
+      Sound.win();
+      notify(`🔄 Wiedergeburt! +${fmt(got)} 🏆 – auf ein Neues!`, 'gold');
+    }
   });
 }
 
@@ -472,6 +518,7 @@ function renderSkillTree(body) {
   body.querySelectorAll('[data-skill]').forEach(btn => btn.addEventListener('click', () => {
     const k = SKILL_MAP[btn.dataset.skill];
     if (buySkill(k.id)) {
+      Sound.upgrade();
       notify(`${k.icon} Skill gewählt: ${k.name}`, 'gold');
       UI.levelKey = null; // Übungs-Zyklus kann sich geändert haben – keine falsche "Neue Übung"-Meldung
       renderSkillTree(body);

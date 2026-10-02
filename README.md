@@ -12,6 +12,8 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
 - **Erfolge**: Jeder bringt +1 % Gains
+- **Gebäude-Vitrinen**: Jedes gekaufte Gebäude erscheint als Pixel-Sprite im Kauf-Button
+- **🔊 8-Bit-Sounds**: direkt im Browser erzeugt, oben ein-/ausschaltbar
 
 ## Starten
 Kein Build nötig – nur HTML, CSS und JavaScript.
@@ -34,6 +36,8 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/state.js` | Spielstand, Speichern/Laden, Export/Import |
 | `js/character.js` | Der Pixel-Art-Athlet und die Übungs-Szenen |
 | `js/background.js` | Animiertes Pixel-Gym im Hintergrund |
+| `js/buildingSprites.js` | Pixel-Sprites der Gebäude für die Vitrinen |
+| `js/sound.js` | 8-Bit-Soundeffekte (WebAudio) |
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
 | `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
 | `js/main.js` | Start, Spielschleife, Autosave |

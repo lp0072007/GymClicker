@@ -337,9 +337,11 @@ function tickCompetition(dt) {
     state.trophiesWon += c.reward;
     state.competitionsWon++;
     recalc();
+    Sound.win();
     notify(`🏆 Du hast die ${c.name} gewonnen! +${c.reward} ${c.reward === 1 ? 'Trophäe' : 'Trophäen'}`, 'gold');
   } else {
     state.competitionsLost++;
+    Sound.lose();
     notify(`😤 Knapp verloren: ${c.clicks} / ${c.required} Wiederholungen. Nächstes Mal!`);
   }
   runtime.comp = null;
@@ -358,6 +360,7 @@ function offerCompetition() {
     clicks: 0,
   };
   notify(`🏆 Neuer Wettkampf: ${runtime.comp.name}!`, 'gold');
+  Sound.compOffer();
 }
 
 function startCompetition() {
@@ -379,7 +382,10 @@ function checkAchievements() {
       changed = true;
     }
   }
-  if (changed) recalc();
+  if (changed) {
+    recalc();
+    Sound.achievement();
+  }
 }
 
 // --- Spielschleife --------------------------------------------------------
