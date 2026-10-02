@@ -103,6 +103,7 @@ function render() {
   $('gpsCount').textContent = `${fmt(D.gps, 1)} pro Sekunde`;
   $('clickPowerInfo').textContent = `${fmt(D.clickPower, 1)} Gains pro Wiederholung`;
   $('trophyCount').textContent = fmt(state.trophies);
+  $('xpCount').textContent = fmt(state.experience);
   document.title = `${gainsText} Gains – GymClicker`;
 
   document.querySelectorAll('[data-buy]').forEach(btn => {
@@ -316,7 +317,7 @@ function renderPrestige() {
   $('prestigeInfo').innerHTML =
     `<span class="nowrap">Du würdest <b>${fmt(gain)} 🏆</b> + <b>${fmt(xp)} ⭐</b> erhalten.</span>` +
     `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>` +
-    `<br><span class="small nowrap">⭐ Erfahrung: ${fmt(state.experience)} (+${fmt(state.experience * XP_BONUS * 100)} % Gains)</span>`;
+    `<br><span class="small nowrap">⭐ Erfahrung gesamt: ${fmt(state.experienceTotal)} (+${fmt(state.experienceTotal * XP_BONUS * 100)} % Gains)</span>`;
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
   // Wiedergeburt geht immer – golden wird der Button, sobald es Trophäen oder Erfahrung gibt
   $('btnPrestige').classList.toggle('btn-gold', gain >= 1 || xp >= 1);
@@ -344,7 +345,7 @@ function renderStats() {
     ['Durch Klicks', fmt(state.clickEarned)],
     ['Gebäude', fmt(totalBuildings)],
     ['Wiedergeburten', fmt(state.rebirths)],
-    ['Erfahrung', `${fmt(state.experience)} ⭐`],
+    ['Erfahrung (gesamt)', `${fmt(state.experienceTotal)} ⭐`],
     ['Trophäen-Bonus', `+${fmt((D.trophyMult - 1) * 100, 1)} %`],
     ['Goldene Riegel', fmt(state.goldenClicks)],
     ['Wettkämpfe gew.', fmt(state.competitionsWon)],
@@ -501,18 +502,19 @@ function openRebirthShop(got = { trophies: 0, xp: 0 }) {
 }
 
 function renderRebirthShop(body, got, rerender) {
-  const spent = skillTrophiesSpent();
+  const spent = skillXpSpent();
   body.innerHTML = `
     <h2>🔄 Neue Karriere vorbereiten</h2>
-    <p>${got.trophies || got.xp ? `<b class="gold-text">+${fmt(got.trophies)} 🏆 · +${fmt(got.xp)} ⭐ erhalten!</b> ` : ''}Du hast <b>${fmt(state.trophies)} 🏆</b>.
-      Gib sie aus oder spar sie – jede nicht ausgegebene Trophäe bringt +${trophyBonusText()} Gains.</p>
+    <p>${got.trophies || got.xp ? `<b class="gold-text">+${fmt(got.trophies)} 🏆 · +${fmt(got.xp)} ⭐ erhalten!</b><br>` : ''}
+      Du hast <b>${fmt(state.trophies)} 🏆</b> für den Trophäen-Shop und <b>${fmt(state.experience)} ⭐</b> für den Skill-Tree.
+      <span class="muted">Nicht ausgegebene Trophäen bringen je +${trophyBonusText()} Gains – Erfahrung kannst du ohne Nachteil ausgeben.</span></p>
     <div class="tabs">
       <button class="tab ${UI.rebirthTab === 'shop' ? 'active' : ''}" data-tab="shop">🏆 Trophäen-Shop</button>
       <button class="tab ${UI.rebirthTab === 'tree' ? 'active' : ''}" data-tab="tree">🌳 Skill-Tree</button>
     </div>
     <div id="rebirthContent"></div>
     <div class="modal-actions">
-      ${spent > 0 ? `<button class="btn" id="rebirthResetSkills">🌳 Skill-Tree zurücksetzen (+${spent} 🏆)</button>` : ''}
+      ${spent > 0 ? `<button class="btn" id="rebirthResetSkills">🌳 Skill-Tree zurücksetzen (+${spent} ⭐)</button>` : ''}
       <button class="btn btn-gold" id="rebirthStart">💪 Neu starten</button>
     </div>`;
 
@@ -528,7 +530,7 @@ function renderRebirthShop(body, got, rerender) {
   if (resetBtn) resetBtn.addEventListener('click', () => {
     const refund = resetSkillTree();
     Sound.buy();
-    notify(`🌳 Skill-Tree zurückgesetzt: +${refund} 🏆`, 'gold');
+    notify(`🌳 Skill-Tree zurückgesetzt: +${refund} ⭐`, 'gold');
     UI.levelKey = null;
     rerender();
     render();
@@ -555,8 +557,8 @@ function renderSkillTree(el, rerender, withHeader = true) {
       owned: '✓ Gewählt',
       blocked: '🔒 Andere Seite gewählt',
       needs: '🔒 Erst Stufe 1',
-      poor: `${k.cost} 🏆`,
-      available: `${k.cost} 🏆 wählen`,
+      poor: `${k.cost} ⭐`,
+      available: `${k.cost} ⭐ wählen`,
     }[st];
     return `
       <div class="skill ${st}">
@@ -568,8 +570,9 @@ function renderSkillTree(el, rerender, withHeader = true) {
 
   el.innerHTML = `
     ${withHeader ? `<h2>🌳 Skill-Tree: Trainingsstil</h2>
-    <p class="muted">Du hast <b>${fmt(state.trophies)} 🏆</b>. In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
-      Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Trophäen zurück.</p>` : ''}
+    <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's bei jeder Wiedergeburt ab 1 Mio. Gains).
+      In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
+      Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Erfahrung zurück.</p>` : ''}
     <div class="tree">
       ${SKILL_BRANCHES.map(br => {
         const ks = SKILLS.filter(k => k.branch === br.id);

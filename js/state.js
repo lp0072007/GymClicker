@@ -22,7 +22,8 @@ function defaultState() {
     achievements: [],
     prestigeCount: 0,    // Wiedergeburten mit Trophäen-Gewinn
     rebirths: 0,         // alle Wiedergeburten
-    experience: 0,       // ⭐ Erfahrung aus Wiedergeburten – je Punkt dauerhaft +1 % Gains
+    experience: 0,       // ⭐ Erfahrung zum Ausgeben (Skill-Tree)
+    experienceTotal: 0,  // ⭐ je verdiente Erfahrung – je Punkt dauerhaft +1 % Gains
     rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
     playTime: 0,
     runTime: 0,
@@ -48,6 +49,12 @@ function mergeSave(data) {
   s.buildings = { ...defaultState().buildings, ...(data.buildings || {}) };
   if (!('strengthClicks' in data)) s.strengthClicks = s.allTimeClicks; // alte Spielstände
   if (!('rebirths' in data)) s.rebirths = s.prestigeCount;
+  // Früher hat der Skill-Tree Trophäen gekostet → die bekommt man zurück, der Baum startet leer
+  if (!('experienceTotal' in data)) {
+    s.experienceTotal = s.experience;
+    s.trophies += s.skills.reduce((sum, id) => sum + (SKILL_MAP[id] ? SKILL_MAP[id].cost : 0), 0);
+    s.skills = [];
+  }
   return s;
 }
 

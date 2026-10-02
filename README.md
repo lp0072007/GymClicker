@@ -8,8 +8,8 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
   Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** (Posing) → wieder Curls …
 - **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
-- **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (je ⭐ +1 % Gains, unter 1 Mio. gibt's nichts)
-- **🌳 Skill-Tree „Trainingsstil“**: Mit Trophäen wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Trophäen zurück)
+- **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (unter 1 Mio. gibt's nichts). Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren
+- **🌳 Skill-Tree „Trainingsstil“**: Mit ⭐ Erfahrung wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)
 - **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
 - **Erfolge**: Jeder bringt +1 % Gains

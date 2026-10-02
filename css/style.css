@@ -77,8 +77,10 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 }
 .logo { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: .04em; }
 .logo span { color: var(--accent); }
-.top-trophies { margin: 0 auto; font-size: 18px; color: var(--gold); }
-.top-trophies small { color: var(--muted); font-size: 12px; }
+.top-currencies { margin: 0 auto; display: flex; gap: 18px; font-size: 18px; }
+.top-trophies { color: var(--gold); }
+.top-xp { color: #8fd3ff; }
+.top-currencies small { color: var(--muted); font-size: 12px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .save-indicator { color: var(--muted); font-size: 12px; opacity: 0; }
 .save-indicator.show { animation: fadeInOut 2s; }
@@ -475,7 +477,8 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   .panel { overflow: visible; border: none !important; }
   .topbar { padding: 8px 12px; gap: 8px; }
   .logo { font-size: 24px; }
-  .hide-sm, .save-indicator, .top-trophies small { display: none; }
+  .hide-sm, .save-indicator, .top-currencies small { display: none; }
+  .top-currencies { gap: 10px; font-size: 16px; }
   .top-actions { gap: 4px; }
   .top-actions .btn { padding: 6px 8px; }
   .gains { font-size: 52px; }

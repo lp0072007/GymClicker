@@ -80,9 +80,9 @@ const TROPHY_UPGRADES = [
   { id: 'legacy',     name: 'Vermächtnis',          icon: '👑', cost: 40, desc: 'Jede Trophäe gibt +1,5 % statt +1 % Gains.' },
 ];
 
-// --- Skill-Tree "Trainingsstil" (kostet Trophäen) --------------------------
+// --- Skill-Tree "Trainingsstil" (kostet ⭐ Erfahrung) ----------------------
 // Pro Ast entscheidest du dich für eine Seite (side 0 oder 1), die andere wird gesperrt.
-// Zurücksetzen geht nur bei einer Wiedergeburt – dann gibt's alle Trophäen zurück.
+// Zurücksetzen geht nur bei einer Wiedergeburt – dann gibt's alle Erfahrung zurück.
 
 const SKILL_BRANCHES = [
   { id: 'legs',  name: 'Beine',        icon: '🦵' },

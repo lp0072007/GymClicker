@@ -99,12 +99,15 @@ function simulate(cfg) {
     return best;
   }
 
+  // Trophäen → Trophäen-Shop, Erfahrung → Skill-Tree; pro Währung wird auf das nächste Teil im Plan gespart
   function spendTrophies() {
+    const saving = { skill: false, shop: false };
     for (const id of cfg.plan) {
       const isSkill = id in SKILL_MAP;
-      if (isSkill ? hasSkill(id) : hasTU(id)) continue;
+      const kind = isSkill ? 'skill' : 'shop';
+      if (saving[kind] || (isSkill ? hasSkill(id) : hasTU(id))) continue;
       if (isSkill && skillStatus(SKILL_MAP[id]) === 'blocked') continue;
-      if (!(isSkill ? buySkill(id) : buyTrophyUpgrade(id))) break; // zu teuer → sparen
+      if (!(isSkill ? buySkill(id) : buyTrophyUpgrade(id))) saving[kind] = true;
     }
   }
 

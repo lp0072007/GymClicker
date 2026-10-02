@@ -86,7 +86,7 @@ function recalc() {
 
   D.trophyMult = 1 + state.trophies * trophyBonus();
   D.achMult = 1 + 0.01 * state.achievements.length;
-  D.xpMult = 1 + XP_BONUS * state.experience;
+  D.xpMult = 1 + XP_BONUS * state.experienceTotal; // zählt alle je verdiente Erfahrung – Ausgeben kostet keinen Bonus
   D.globalMult = globalMult * D.trophyMult * D.achMult * D.xpMult;
 
   let gps = 0;
@@ -214,7 +214,8 @@ function prestigeProgress() {
   };
 }
 
-// ⭐ Erfahrung: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen.
+// ⭐ Erfahrung: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen –
+// und ist die Währung für den Skill-Tree. Der Bonus zählt alle je verdiente Erfahrung, Ausgeben kostet also nichts.
 // 1 Mio. Gains in der Runde = 1 Punkt, 10 Mio. = 2, 100 Mio. = 3 … (unter 1 Mio. gibt's nichts,
 // damit man nicht einfach ständig neu starten kann)
 const XP_MIN = 1e6;
@@ -235,6 +236,7 @@ function startRebirth() {
   state.trophies += gain;
   state.trophiesClaimed += gain;
   state.experience += xp;
+  state.experienceTotal += xp;
   if (gain >= 1) state.prestigeCount++; // zählt für Erfolge & Wettkampf-Stufe nur, wenn es Trophäen gab
   state.rebirths++;
 
@@ -256,8 +258,8 @@ function startRebirth() {
 // Skill-Tree zurücksetzen geht nur während einer Wiedergeburt
 function resetSkillTree() {
   if (!state.rebirthPending) return 0;
-  const refund = skillTrophiesSpent();
-  state.trophies += refund;
+  const refund = skillXpSpent();
+  state.experience += refund;
   state.skills = [];
   recalc();
   saveGame();
@@ -286,9 +288,9 @@ function buyTrophyUpgrade(id) {
   return true;
 }
 
-// --- Skill-Tree -----------------------------------------------------------
+// --- Skill-Tree (bezahlt mit ⭐ Erfahrung) ----------------------------------
 
-function skillTrophiesSpent() {
+function skillXpSpent() {
   return state.skills.reduce((sum, id) => sum + (SKILL_MAP[id] ? SKILL_MAP[id].cost : 0), 0);
 }
 
@@ -301,14 +303,14 @@ function skillStatus(k) {
   if (hasSkill(k.id)) return 'owned';
   if (isSkillBlocked(k)) return 'blocked';
   if (k.requires && !hasSkill(k.requires)) return 'needs';
-  if (state.trophies < k.cost) return 'poor';
+  if (state.experience < k.cost) return 'poor';
   return 'available';
 }
 
 function buySkill(id) {
   const k = SKILL_MAP[id];
   if (!k || skillStatus(k) !== 'available') return false;
-  state.trophies -= k.cost;
+  state.experience -= k.cost;
   state.skills.push(id);
   recalc();
   saveGame();
