@@ -14,6 +14,7 @@ const PAL = {
   frame: '#454b55',
   pad: '#9b2f2f', padShade: '#6e1f1f',
   plate: '#d83a3a', plateShade: '#9c2424', plateHole: '#2b2f36',
+  plateBlack: '#202329', plateRing: '#555c68',
   cable: '#15171b',
   shadow: '#00000066',
   spark: '#fff3a0',
@@ -373,12 +374,28 @@ function drawFarArm(s, d, shoulder, elbow, hand) {
   });
 }
 
+function drawRing(s, x, y, r, c) {
+  const steps = Math.ceil(r * 8);
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    s.set(x + Math.cos(a) * r, y + Math.sin(a) * r, c);
+  }
+}
+
+// Hantelscheibe von der Seite: flach (keine Kugel-Schattierung), mit Rand,
+// innerem Ring und dem Stangen-Ende in der Mitte
+function drawPlateSide(s, x, y, r, color = PAL.plateBlack, ring = PAL.plateRing) {
+  s.part(() => {
+    s.disc(x, y, r, color);
+    drawRing(s, x, y, r - 1.3, ring);
+    if (r >= 5) drawRing(s, x, y, r * 0.5, ring);
+    s.disc(x, y, Math.max(1, r * 0.22), PAL.steel);
+  });
+}
+
 // Kurzhantel von der Seite: man sieht die runde Scheibe (die vordere verdeckt die Hand)
 function drawSideDumbbell(s, [x, y], far = false) {
-  s.part(() => {
-    s.discShaded(x, y, 3.6, far ? PAL.plateShade : PAL.plate, far ? '#6e1818' : PAL.plateShade);
-    s.disc(x, y, 1.2, PAL.steel);
-  });
+  drawPlateSide(s, x, y, 3.6, far ? PAL.plateShade : PAL.plate, far ? '#6e1818' : PAL.plateShade);
 }
 
 // Seitenansicht: Ellbogen bleibt am Körper, der Unterarm hebt die Hantel bis zum rechten Winkel
@@ -491,11 +508,9 @@ function sceneBench(s, d, f) {
 
   const ha = lerpPt([32, back - 2 * d.depth - 3], [31, back - d.depth - 23], f);
   const el = lerpPt([40, back - d.depth + 2], [31, back - d.depth - 11], f);
-  s.part(() => {
-    s.discShaded(ha[0], ha[1], 6, PAL.plate, PAL.plateShade);
-    s.disc(ha[0], ha[1], 1.5, PAL.plateHole);
-  });
   drawArm(s, d, sh, el, ha);
+  // Die Scheibe ist näher an der Kamera als die Hand → liegt über der Hand
+  drawPlateSide(s, ha[0], ha[1], 6.5);
 }
 
 function sceneLegPress(s, d, f) {
@@ -507,7 +522,7 @@ function sceneLegPress(s, d, f) {
   const foot = lerpPt([41, 53], [49, 45], f);
   const knee = lerpPt([31, 48], [38, 51], f);
   const c = [foot[0] + 1.8, foot[1] - 1.8]; // Mitte der Fußplatte
-  s.part(() => s.discShaded(c[0] + 4, c[1] + 4, 5.5, PAL.plate, PAL.plateShade));
+  drawPlateSide(s, c[0] + 4, c[1] + 4, 5.5, PAL.plate, PAL.plateShade);
   s.part(() => s.limb(c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5, 1.2, 1.2, PAL.steel));
 
   const dir = [-0.46, -0.89];   // Richtung Hüfte → Schulter
@@ -558,10 +573,7 @@ function sceneSquat(s, d, f) {
   drawLegSide(s, d, hip, knee, ankle);
   s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], knee[0], 0.4), lerp(hip[1], knee[1], 0.4), d.waistR + 1, d.th + 0.8, PAL.shorts, PAL.shortsShade));
   // Langhantel liegt hinten auf den Schultern
-  s.part(() => {
-    s.discShaded(shoulder[0] - 3, shoulder[1] - 2, 6, PAL.plate, PAL.plateShade);
-    s.disc(shoulder[0] - 3, shoulder[1] - 2, 1.5, PAL.plateHole);
-  });
+  drawPlateSide(s, shoulder[0] - 3, shoulder[1] - 2, 6.5);
   drawHead(s, head[0], head[1], 'right');
   drawArm(s, d, [shoulder[0] + 0.5, shoulder[1] + 1], [shoulder[0] - 4, shoulder[1] + 7], [shoulder[0] - 2, shoulder[1] - 2]);
 }
