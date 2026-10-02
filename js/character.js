@@ -205,11 +205,6 @@ function drawHead(s, cx, cy, facing) {
       s.set(cx + 3, cy, PAL.eye);
       s.set(cx + 6, cy + 1, PAL.skin);
       s.rect(cx + 3, cy + 3, 2, 1, PAL.skinShade);
-    } else if (facing === 'back') {
-      s.recolor(cx - 7, cy - 7, 15, 11, PAL.hair);
-      s.recolor(cx - 7, cy - 3, 15, 2, PAL.band);
-      s.set(cx - 7, cy + 1, PAL.skin); s.set(cx + 7, cy + 1, PAL.skin); // Ohren
-      s.set(cx - 1, cy - 1, PAL.band); s.set(cx - 2, cy, PAL.band); s.set(cx + 1, cy, PAL.band); // Knoten vom Stirnband
     } else { // 'up': liegt auf dem Rücken, Scheitel links, Gesicht nach oben
       s.recolor(cx - 7, cy - 7, 4, 15, PAL.hair);
       s.recolor(cx - 3, cy - 7, 2, 15, PAL.band);
@@ -245,31 +240,6 @@ function drawTorsoFront(s, d, cx, top, bottom) {
       for (let y = py + 4; y < bottom - 1; y += 4) {
         s.rect(cx - 2, y, 2, 1, PAL.skinShade);
         s.rect(cx + 1, y, 2, 1, PAL.skinShade);
-      }
-    }
-  });
-}
-
-// Rücken: breites V vom Latissimus, Wirbelsäule, Schulterblätter
-function drawTorsoBack(s, d, cx, top, bottom) {
-  s.part(() => {
-    const lat = d.sh + 1 + 1.5 * d.t; // Lats stehen seitlich etwas über die Schultern hinaus
-    for (let y = top - 3; y <= bottom; y++) {
-      let half;
-      if (y < top) half = d.sh - (top - y) * 1.7;
-      else if (y <= top + 5) half = lerp(d.sh, lat, (y - top) / 5);
-      else half = lerp(lat, d.wh, (y - top - 5) / (bottom - top - 5));
-      const x0 = Math.round(cx - half), x1 = Math.round(cx + half);
-      s.rect(x0, y, x1 - x0 + 1, 1, PAL.skin);
-      s.set(x1, y, PAL.skinShade);
-    }
-    for (let y = top - 1; y < bottom - 1; y++) s.set(cx, y, PAL.skinShade); // Wirbelsäule
-    for (const side of [-1, 1]) {
-      const bx = Math.round(cx + side * d.sh * 0.5);
-      s.line(bx, top + 2, bx + side, top + 7, PAL.skinShade);           // Schulterblatt
-      s.rect(bx - side * 2 - (side > 0 ? 1 : 0), top, 2, 1, PAL.skinLight); // Trapez-Licht
-      if (d.t >= 0.2) {
-        s.line(cx + side * (lat - 2), top + 8, cx + side * (d.wh + 1), bottom - 3, PAL.skinShade); // Lat-Kante
       }
     }
   });
@@ -447,43 +417,57 @@ function sceneTriceps(s, d, f) {
   drawArm(s, d, [shoulder[0] + 0.5, shoulder[1] + 1], elbow, hand, f * 0.8);
 }
 
+// Seitenansicht: sitzt mit Blick zum Turm, Knie unter dem Polster. Die Stange wird von über dem
+// Kopf bis zur Brust gezogen – dabei fährt der Gewichtsblock im Turm (dort, wohin er schaut) hoch.
 function sceneLat(s, d, f) {
-  const cx = 40;
-  const barY = lerp(12, 33, f);
-  s.part(() => {
-    s.rect(4, 1, 4, 77, PAL.frame);
-    s.rect(72, 1, 4, 77, PAL.frame);
-    s.rect(4, 1, 72, 3, PAL.frame);
-  });
-  s.line(cx, 8, cx, barY, PAL.cable);
-  s.part(() => s.discShaded(cx, 6, 2.5, PAL.steel, PAL.steelDark));
-  floorShadow(s, cx, 16);
-  // Ansicht von hinten: Stange und Füße sind vor ihm, also hinter dem Körper
-  s.part(() => {
-    const y = Math.round(barY);
-    s.rect(cx - 22, y, 45, 2, PAL.steel);
-    s.rect(cx - 22, y + 2, 2, 2, PAL.steel);
-    s.rect(cx + 21, y + 2, 2, 2, PAL.steel);
-  });
-  for (const side of [-1, 1]) s.part(() => s.rect(cx + side * 9 - 3, 72, 7, 3, PAL.shoe));
-  s.part(() => { s.rect(38, 64, 5, 12, PAL.frame); s.rect(28, 75, 25, 2, PAL.frame); });
-  s.part(() => { s.rect(26, 60, 29, 4, PAL.pad); s.rect(26, 63, 29, 1, PAL.padShade); });
+  const lift = Math.round(f * 6);
+  const pulley = [43, 7];
+  const stackX = 64;
 
-  s.part(() => s.rect(cx - Math.round(d.neck), 29, Math.round(d.neck) * 2 + 1, 7, PAL.skin));
-  drawTorsoBack(s, d, cx, 37, 55);
+  // Turm mit Gewichtsblock, Ausleger mit Umlenkrollen
   s.part(() => {
-    const half = Math.round(d.wh + 1.5);
-    s.rect(cx - half, 54, half * 2 + 1, 6, PAL.shorts);
-    s.rect(cx - half, 54, half * 2 + 1, 1, PAL.shortsShade);
-    s.rect(cx, 56, 1, 4, PAL.shortsShade);
+    s.rect(60, 2, 3, 76, PAL.frame);
+    s.rect(75, 2, 3, 76, PAL.frame);
+    s.rect(37, 2, 41, 3, PAL.frame);
+    s.rect(58, 76, 22, 2, PAL.frame);
   });
-  drawHead(s, cx, 24, 'back');
+  s.line(stackX + 2, 5, stackX + 2, 76, PAL.steelDark);
+  s.line(stackX + 8, 5, stackX + 8, 76, PAL.steelDark);
+  s.line(pulley[0] + 2, 6, stackX + 5, 6, PAL.cable);
+  s.line(stackX + 5, 6, stackX + 5, 57 - lift, PAL.cable);
+  s.part(() => { for (let i = 0; i < 5; i++) s.rect(stackX, 57 - lift + i * 4, 10, 3, PAL.plate); });
+  s.part(() => s.discShaded(pulley[0], pulley[1], 2.5, PAL.steel, PAL.steelDark));
 
-  for (const side of [-1, 1]) {
-    const sh = [cx + side * (d.sh - 0.5), 38.5];
-    const el = lerpPt([cx + side * (d.sh + 4.5), 25], [cx + side * (d.sh + 6.5), 46], f);
-    drawArm(s, d, sh, el, [cx + side * 16, barY + 1], f);
-  }
+  // Sitz und Knie-Polster
+  floorShadow(s, 38, 14);
+  s.part(() => { s.rect(31, 64, 4, 12, PAL.frame); s.rect(25, 76, 16, 2, PAL.frame); s.rect(46, 50, 2, 26, PAL.frame); });
+  s.part(() => { s.rect(24, 60, 16, 4, PAL.pad); s.rect(24, 63, 16, 1, PAL.padShade); });
+
+  // Körper (sitzend)
+  const hip = [32, 57];
+  const shoulder = [32, 38];
+  const head = [33.5, 27];
+  const shoulderJoint = [32.5, 39];
+  const elbow = lerpPt([42, 30], [35, 49], f);  // oben vor dem Kopf, damit das Gesicht frei bleibt
+  const hand = lerpPt([43, 16], [39, 37], f);
+  const back = p => [p[0] - 1.5, p[1]];
+
+  drawLegSide(s, d, [hip[0] - 1, hip[1]], [42, 57.5], [42, 73], { far: true });
+  drawFarArm(s, d, back(shoulderJoint), back(elbow), back(hand));
+  s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
+  s.part(() => {
+    s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
+    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+  });
+  drawLegSide(s, d, hip, [44, 57], [45, 73]);
+  s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], 44, 0.4), hip[1], d.waistR + 0.6, d.th + 0.8, PAL.shorts, PAL.shortsShade));
+  drawHead(s, head[0], head[1], 'right');
+  s.part(() => { s.rect(39, 50, 10, 3, PAL.pad); s.rect(39, 52, 10, 1, PAL.padShade); });
+
+  // Kabel zur Stange, Stange (von der Seite nur ein kurzes Stück) und vorderer Arm
+  s.line(pulley[0], pulley[1] + 2, hand[0], hand[1], PAL.cable);
+  s.part(() => s.rect(Math.round(hand[0]) - 1, Math.round(hand[1]) - 1, 3, 3, PAL.steel));
+  drawArm(s, d, shoulderJoint, elbow, hand, f);
 }
 
 function sceneBench(s, d, f) {
