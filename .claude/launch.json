@@ -4,7 +4,7 @@
     {
       "name": "gymclicker",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5173"],
+      "runtimeArgs": ["tools/dev-server.py"],
       "port": 5173
     }
   ]

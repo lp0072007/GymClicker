@@ -11,7 +11,8 @@ function init() {
 
   initUI();
 
-  if (offline) showWelcomeBack(offline);
+  if (state.rebirthPending) openRebirthShop(); // Seite wurde mitten in der Wiedergeburt neu geladen
+  else if (offline) showWelcomeBack(offline);
   else if (!loaded) notify('Willkommen bei GymClicker! Klick auf deinen Athleten, um zu trainieren. 💪');
 
   let last = performance.now();

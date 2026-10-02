@@ -84,7 +84,7 @@ function recalc() {
   if (hasSkill('diet_bulk2')) allBuildings *= 1.25;
   if (hasSkill('diet_cut'))   { clickMult *= 2; allBuildings *= 0.9; }
 
-  D.trophyMult = 1 + state.trophies * (hasTU('legacy') ? 0.03 : 0.02);
+  D.trophyMult = 1 + state.trophies * trophyBonus();
   D.achMult = 1 + 0.01 * state.achievements.length;
   D.globalMult = globalMult * D.trophyMult * D.achMult;
 
@@ -101,6 +101,11 @@ function recalc() {
   D.strength = strengthInfo(state.strengthClicks);
   const perLevel = hasSkill('style_power2') ? 0.06 : 0.03;
   D.clickPower = clickMult * (1 + perLevel * D.strength.level) * D.trophyMult * D.achMult + D.gps * clickGpsPct;
+}
+
+// Bonus pro nicht ausgegebener Trophäe
+function trophyBonus() {
+  return hasTU('legacy') ? 0.015 : 0.01;
 }
 
 function addGains(amount) {
@@ -182,10 +187,11 @@ function buyUpgrade(id) {
 }
 
 // --- Wiedergeburt ---------------------------------------------------------
-// Trophäen insgesamt = ⌊ ∛(alle verdienten Gains / 1 Mio.) ⌋
-// → 1 Mio. = 1, 8 Mio. = 2, 1 Mrd. = 10, 1 Bio. = 100
+// Trophäen insgesamt = ⌊ ∛(alle verdienten Gains / 1 Mrd.) ⌋
+// → 1 Mrd. = 1, 8 Mrd. = 2, 1 Bio. = 10, 1 Brd. = 100
+// (Balancing per tools/balance-sim.js: erste Trophäe nach ~1,5 h, durchgespielt nach ~1 Tag Spielzeit)
 
-const PRESTIGE_BASE = 1e6;
+const PRESTIGE_BASE = 1e9;
 
 function prestigeTotalFor(allTime) {
   return Math.floor(Math.cbrt(allTime / PRESTIGE_BASE));
@@ -195,25 +201,29 @@ function prestigeGain() {
   return Math.max(0, prestigeTotalFor(state.allTimeEarned) - state.trophiesClaimed);
 }
 
+// Fortschritt zur nächsten Trophäe, die man noch NICHT bekommen hat
 function prestigeProgress() {
   const exact = Math.cbrt(state.allTimeEarned / PRESTIGE_BASE);
-  const nextTotal = Math.floor(exact) + 1;
+  const nextTotal = Math.max(Math.floor(exact), state.trophiesClaimed) + 1;
+  const from = Math.pow(nextTotal - 1, 3) * PRESTIGE_BASE;
+  const to = Math.pow(nextTotal, 3) * PRESTIGE_BASE;
   return {
-    fraction: exact - Math.floor(exact),
-    remaining: Math.pow(nextTotal, 3) * PRESTIGE_BASE - state.allTimeEarned,
+    fraction: Math.min(1, Math.max(0, (state.allTimeEarned - from) / (to - from))),
+    remaining: to - state.allTimeEarned,
   };
 }
 
-function doPrestige(resetSkills = false) {
+// Die Wiedergeburt läuft in zwei Schritten:
+// 1. startRebirth(): Trophäen gutschreiben, Runde zurücksetzen → danach kann man einkaufen
+// 2. finishRebirth(): Start-Boni anwenden und neue Runde beginnen
+// Wiedergeburt geht immer – ohne Trophäen-Gewinn lohnt sie sich nur nicht.
+
+function startRebirth() {
   const gain = prestigeGain();
-  if (gain < 1) return 0;
   state.trophies += gain;
   state.trophiesClaimed += gain;
-  state.prestigeCount++;
-  if (resetSkills) {
-    state.trophies += skillTrophiesSpent();
-    state.skills = [];
-  }
+  if (gain >= 1) state.prestigeCount++; // zählt für Erfolge & Wettkampf-Stufe nur, wenn es Trophäen gab
+  state.rebirths++;
 
   state.gains = 0;
   state.runEarned = 0;
@@ -222,11 +232,31 @@ function doPrestige(resetSkills = false) {
   state.upgrades = [];
   for (const b of BUILDINGS) state.buildings[b.id] = 0;
   runtime.buff = null;
+  runtime.comp = null;
 
-  applyStartBonuses();
+  state.rebirthPending = true;
   recalc();
   saveGame();
   return gain;
+}
+
+// Skill-Tree zurücksetzen geht nur während einer Wiedergeburt
+function resetSkillTree() {
+  if (!state.rebirthPending) return 0;
+  const refund = skillTrophiesSpent();
+  state.trophies += refund;
+  state.skills = [];
+  recalc();
+  saveGame();
+  return refund;
+}
+
+function finishRebirth() {
+  if (!state.rebirthPending) return;
+  state.rebirthPending = false;
+  applyStartBonuses();
+  recalc();
+  saveGame();
 }
 
 function applyStartBonuses() {
@@ -353,7 +383,7 @@ function offerCompetition() {
   runtime.comp = {
     phase: 'offer',
     name: COMP_NAMES[tier],
-    required: Math.round((80 + 15 * tier) * (hasSkill('style_power') ? 1.25 : 1)),
+    required: Math.round((60 + 10 * tier) * (hasSkill('style_power') ? 1.25 : 1)), // max. ~5,5 Klicks/s (Powerlifter ~7)
     duration: hasSkill('style_cardio') ? 30 : 20,
     reward: 1 + tier + (hasTU('veteran') ? 1 : 0) + (hasSkill('style_cardio2') ? 1 : 0),
     timeLeft: 60,

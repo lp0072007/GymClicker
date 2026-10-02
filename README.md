@@ -7,22 +7,29 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
   Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** (Posing) → wieder Curls …
-- **🔄 Wiedergeburt**: Ab 1 Mio. verdienten Gains gibt es **🏆 Trophäen**. Jede nicht ausgegebene Trophäe gibt +2 % Gains, im Trophäen-Shop gibt es dauerhafte Boni
+- **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
 - **🌳 Skill-Tree „Trainingsstil“**: Mit Trophäen wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Trophäen zurück)
 - **🏆 Wettkämpfe**: Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
 - **Erfolge**: Jeder bringt +1 % Gains
 - **Gebäude-Vitrinen**: Jedes gekaufte Gebäude erscheint als Pixel-Sprite im Kauf-Button
 - **🔊 8-Bit-Sounds**: direkt im Browser erzeugt, oben ein-/ausschaltbar
+- **🕕 Lebendiges Gym**: Die Uhr im Gym zeigt die echte Uhrzeit. Um 18 Uhr ist es am vollsten, nachts fast leer, vormittags trainieren eher Ältere
 
 ## Starten
 Kein Build nötig – nur HTML, CSS und JavaScript.
 
 ```bash
-python -m http.server 5173
+python tools/dev-server.py
 ```
 
-Dann <http://localhost:5173> öffnen (oder `index.html` direkt im Browser öffnen).
+Dann <http://localhost:5173> öffnen. Der Server schaltet den Browser-Cache ab, damit Änderungen nach F5 sofort sichtbar sind.
+
+## Balancing nachrechnen
+```bash
+node tools/balance-sim.js
+```
+Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 17 h (aktiv) bzw. 47 h (entspannt) reiner Spielzeit.
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 
@@ -41,3 +48,5 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
 | `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
 | `js/main.js` | Start, Spielschleife, Autosave |
+| `tools/dev-server.py` | Lokaler Server ohne Cache |
+| `tools/balance-sim.js` | Balancing-Simulation |

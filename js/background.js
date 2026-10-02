@@ -17,16 +17,50 @@ const GYM = {
   metal: '#454b55', metalDark: '#30353d', belt: '#15171b', beltStripe: '#2a2e36', screen: '#4cd18a',
 };
 
+// Wie voll ist das Gym? 0 = leer, 1 = Stoßzeit um 18 Uhr
+const CROWD_BY_HOUR = [
+  0.03, 0.02, 0.01, 0.01, 0.02, 0.08, // 0–5 Uhr
+  0.25, 0.40, 0.35, 0.35, 0.35, 0.40, // 6–11 Uhr
+  0.45, 0.40, 0.35, 0.45, 0.65, 0.85, // 12–17 Uhr
+  1.00, 0.90, 0.70, 0.50, 0.30, 0.12, // 18–23 Uhr
+];
+const SENIOR_HOURS = [8, 13]; // vormittags bis mittags trainieren eher Ältere
+
+// Echte Uhrzeit (zum Testen: window.GYM_TEST_HOUR = 18)
+function gymTime() {
+  const now = new Date();
+  const h = window.GYM_TEST_HOUR != null ? window.GYM_TEST_HOUR : now.getHours();
+  return { h, m: now.getMinutes(), s: now.getSeconds() };
+}
+
 const PEOPLE = {
   walkerA: { skin: '#c99470', hair: '#2a1c12', shirt: '#4a6fa5', shorts: '#2b2f36' },
   walkerB: { skin: '#e0b08a', hair: '#d8b04a', shirt: '#a54a6f', shorts: '#3a3f49' },
   walkerC: { skin: '#a8744c', hair: '#111111', shirt: '#e0603a', shorts: '#2b2f36' },
+  walkerD: { skin: '#f2b98a', hair: '#8a3b1f', shirt: '#3fa56f', shorts: '#30353d' },
+  walkerE: { skin: '#c99470', hair: '#3b2416', shirt: '#7a5cff', shorts: '#2b2f36' },
   runner:  { skin: '#b07a52', hair: '#111111', shirt: '#3fa56f', shorts: '#2b2f36' },
   runner2: { skin: '#f2b98a', hair: '#8a3b1f', shirt: '#7a5cff', shorts: '#30353d' },
   curler:  { skin: '#e8b88f', hair: '#6b3a1f', shirt: '#c9a227', shorts: '#30353d' },
   boxer:   { skin: '#c99470', hair: '#111111', shirt: '#30353d', shorts: '#d83a3a' },
   swinger: { skin: '#e0b08a', hair: '#3b2416', shirt: '#4aa3df', shorts: '#2b2f36' },
 };
+
+// Ältere Version einer Person: graue Haare, gedeckte Farben
+const SENIOR_HAIR = ['#d9d9d9', '#bfbfbf', '#eeeeee'];
+const SENIOR_SHIRTS = ['#8fa3b8', '#b8a28f', '#9fb89a', '#b89ab0'];
+function asSenior(c, i) {
+  return { ...c, senior: true, hair: SENIOR_HAIR[i % SENIOR_HAIR.length], shirt: SENIOR_SHIRTS[i % SENIOR_SHIRTS.length] };
+}
+
+// Leute, die hinten vorbeilaufen. crowd: ab welcher Auslastung sie da sind
+const WALKERS = [
+  { who: 'walkerA', crowd: 0.10, speed: 1.0,  y: 54, offset: 0,    dir: 1 },
+  { who: 'walkerB', crowd: 0.35, speed: 0.75, y: 52, offset: 0.5,  dir: -1 },
+  { who: 'walkerC', crowd: 0.60, speed: 0.6,  y: 53, offset: 0.33, dir: 1 },
+  { who: 'walkerD', crowd: 0.80, speed: 0.9,  y: 51, offset: 0.7,  dir: -1 },
+  { who: 'walkerE', crowd: 0.92, speed: 0.7,  y: 55, offset: 0.15, dir: 1 },
+];
 
 const GLYPHS = {
   G: ['###', '#..', '#.#', '#.#', '###'],
@@ -55,11 +89,13 @@ function gymLayout(W) {
   const cx = W / 2;
   const zone = cx - 40; // freier Platz links bzw. rechts neben dem Athleten
   const lampCount = Math.max(3, Math.round(W / 44));
+  const wide = zone >= 48;  // Boxsack, Wasserspender, zweites Poster
   return {
-    W, cx, zone,
+    W, cx, zone, wide,
+    xwide: zone >= 85,      // zweites Laufband, Kettlebell-Swinger
     lamps: Array.from({ length: lampCount }, (_, i) => Math.round((i + 0.5) * W / lampCount) - 4),
-    wide: zone >= 48,   // Boxsack, Wasserspender, Uhr, zweites Poster
-    xwide: zone >= 85,  // zweites Laufband, Kettlebell-Swinger
+    // Uhr: bei Platz zwischen Spiegel und Poster, sonst unter dem GYM-Schild
+    clock: wide ? { x: Math.round((cx + 32 + W - 20) / 2), y: 20, r: 5 } : { x: 13, y: 29, r: 4.5 },
   };
 }
 
@@ -117,14 +153,13 @@ function buildGymBack(L) {
       s.rect(p2 + 2, 19, 8, 1, '#f5b7b1');
       s.rect(p2 + 3, 21, 6, 1, '#f5b7b1');
     });
-    // Wanduhr zwischen Spiegel und Poster
-    const ux = Math.round((cx + 32 + W - 20) / 2);
-    s.part(() => {
-      s.disc(ux, 20, 5, '#e6e6e6');
-      s.line(ux, 20, ux, 16, '#222222');
-      s.line(ux, 20, ux + 3, 20, '#222222');
-    });
   }
+  // Ziffernblatt der Wanduhr (Zeiger kommen in drawGymFrame dazu)
+  const c = L.clock;
+  s.part(() => {
+    s.disc(c.x, c.y, c.r, '#e6e6e6');
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) s.set(c.x + dx * (c.r - 1), c.y + dy * (c.r - 1), '#9aa1ab');
+  });
   return spriteToCanvas(s);
 }
 
@@ -206,7 +241,7 @@ function buildGymFront(L) {
 
 // --- Kleine Leute ---------------------------------------------------------
 
-function miniPerson(ctx, x, feetY, c, { step = 0, armL = 0, armR = 0, dumbbells = false, punch = false, gloves = null } = {}) {
+function miniPerson(ctx, x, feetY, c, { step = 0, armL = 0, armR = 0, dumbbells = false, punch = false, gloves = null, cane = false } = {}) {
   const px = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + dx, feetY + dy, w, h); };
   px(-2, 0, 5, 1, 'rgba(0,0,0,0.35)'); // Schatten
   if (step % 2 === 0) { px(-2, -5, 1, 5, c.skin); px(2, -5, 1, 5, c.skin); }
@@ -226,8 +261,25 @@ function miniPerson(ctx, x, feetY, c, { step = 0, armL = 0, armR = 0, dumbbells 
     px(-4, -9 - armL, 3, 1, '#6b737e');
     px(2, -9 - armR, 3, 1, '#6b737e');
   }
+  if (cane) {
+    px(4, -7, 1, 7, '#6b4a2b');
+    px(3, -8, 2, 1, '#6b4a2b');
+  }
   px(-1, -15, 3, 3, c.skin);
   px(-1, -15, 3, 1, c.hair);
+}
+
+function drawClockHands(ctx, c, t) {
+  const hand = (frac, len, color) => {
+    const a = frac * Math.PI * 2;
+    ctx.fillStyle = color;
+    for (let i = 0; i <= len; i += 0.5) {
+      ctx.fillRect(Math.round(c.x + Math.sin(a) * i), Math.round(c.y - Math.cos(a) * i), 1, 1);
+    }
+  };
+  hand(((t.h % 12) + t.m / 60) / 12, c.r - 2.6, '#222222'); // Stunden
+  hand((t.m + t.s / 60) / 60, c.r - 1.3, '#222222');         // Minuten
+  hand(t.s / 60, c.r - 1.3, '#d83a3a');                      // Sekunden
 }
 
 // --- Animation ------------------------------------------------------------
@@ -237,57 +289,69 @@ let GYM_LAYERS = null;
 function drawGymFrame(ctx, tick) {
   const { L, back, front } = GYM_LAYERS;
   const { W } = L;
+  const time = gymTime();
+  const crowd = CROWD_BY_HOUR[time.h];
+  const seniors = time.h >= SENIOR_HOURS[0] && time.h < SENIOR_HOURS[1];
+  const night = time.h < 6 || time.h >= 22;
+  // Vormittags sind die meisten älter (jede dritte Person bleibt jung)
+  let n = 0;
+  const person = key => (seniors && n++ % 3 !== 2 ? asSenior(PEOPLE[key], n) : PEOPLE[key]);
+  const isSenior = c => !!c.senior;
+
   ctx.clearRect(0, 0, W, BG_H);
   ctx.drawImage(back, 0, 0);
+  drawClockHands(ctx, L.clock, time);
 
-  // Eine Lampe flackert ab und zu
-  if ([0, 1, 3].includes(tick % 90)) {
-    ctx.fillStyle = GYM.lampOff;
-    ctx.fillRect(L.lamps[L.lamps.length - 1], 2, 8, 2);
-  }
+  // Nachts brennt nur noch eine Lampe, tagsüber flackert ab und zu eine
+  ctx.fillStyle = GYM.lampOff;
+  if (night) L.lamps.slice(1).forEach(x => ctx.fillRect(x, 2, 8, 2));
+  else if ([0, 1, 3].includes(tick % 90)) ctx.fillRect(L.lamps[L.lamps.length - 1], 2, 8, 2);
 
-  // Leute laufen hinten an der Wand vorbei (hinter Laufband & Regal)
+  // Leute laufen hinten an der Wand vorbei (hinter Laufband & Regal) – je nach Uhrzeit mehr oder weniger
   const path = W + 50;
-  const stepA = tick >> 1;
-  miniPerson(ctx, (tick % path) - 20, 54, PEOPLE.walkerA, { step: stepA, armL: stepA % 2, armR: 1 - stepA % 2 });
-  const tB = Math.floor(tick * 0.75);
-  const stepB = tB >> 1;
-  miniPerson(ctx, W + 20 - ((tB + Math.floor(path / 2)) % path), 52, PEOPLE.walkerB, { step: stepB, armL: 1 - stepB % 2, armR: stepB % 2 });
-  if (W >= 200) {
-    const tC = Math.floor(tick * 0.6);
-    const stepC = tC >> 1;
-    miniPerson(ctx, ((tC + Math.floor(path / 3)) % path) - 20, 53, PEOPLE.walkerC, { step: stepC, armL: stepC % 2, armR: 1 - stepC % 2 });
+  for (const w of WALKERS) {
+    if (crowd < w.crowd) continue;
+    const c = person(w.who);
+    const old = isSenior(c);
+    const t = Math.floor(tick * w.speed * (old ? 0.55 : 1)) + Math.floor(path * w.offset);
+    const step = t >> 1;
+    const x = w.dir > 0 ? (t % path) - 20 : W + 20 - (t % path);
+    miniPerson(ctx, x, w.y, c, { step, armL: step % 2, armR: 1 - step % 2, cane: old });
   }
 
   ctx.drawImage(front, 0, 0);
 
-  // Laufbänder: Streifen bewegen sich, Läufer joggen
-  const treadmills = L.xwide ? [[0, PEOPLE.runner], [50, PEOPLE.runner2]] : [[0, PEOPLE.runner]];
-  treadmills.forEach(([ox, who], n) => {
+  // Laufbänder: Band läuft immer, Läufer nur wenn jemand da ist (Ältere gehen gemütlich)
+  const treadmills = [[0, 'runner', 0.02]];
+  if (L.xwide) treadmills.push([50, 'runner2', 0.45]);
+  treadmills.forEach(([ox, key, need], i) => {
     ctx.fillStyle = GYM.beltStripe;
-    for (let i = 0; i < 5; i++) ctx.fillRect(ox + 3 + (((i * 4 - tick) % 20) + 20) % 20, 55, 2, 1);
-    const t = tick + n;
-    miniPerson(ctx, ox + 11, 55 - (t % 2), who, { step: t, armL: t % 2, armR: 1 - t % 2 });
+    for (let k = 0; k < 5; k++) ctx.fillRect(ox + 3 + (((k * 4 - tick) % 20) + 20) % 20, 55, 2, 1);
+    if (crowd < need) return;
+    const c = person(key);
+    const t = isSenior(c) ? tick >> 1 : tick + i;
+    miniPerson(ctx, ox + 11, 55 - (isSenior(c) ? 0 : t % 2), c, { step: t, armL: t % 2, armR: 1 - t % 2 });
   });
 
   // Curls vor dem Hantelregal, Arme abwechselnd
-  const up = Math.floor(tick / 4) % 2;
-  miniPerson(ctx, W - 14, 66, PEOPLE.curler, { armL: up ? 0 : 3, armR: up ? 3 : 0, dumbbells: true });
-
-  if (L.wide) {
-    // Boxer schlägt auf den Sack
+  if (crowd >= 0.25) {
+    const up = Math.floor(tick / 4) % 2;
+    miniPerson(ctx, W - 14, 66, person('curler'), { armL: up ? 0 : 3, armR: up ? 3 : 0, dumbbells: true });
+  }
+  // Boxer schlägt auf den Sack
+  if (L.wide && crowd >= 0.5) {
     miniPerson(ctx, 46, 60, PEOPLE.boxer, { punch: tick % 4 < 2, armR: 1, gloves: '#d83a3a', step: 0 });
   }
-  if (L.xwide) {
-    // Kettlebell-Swings
+  // Kettlebell-Swings
+  if (L.xwide && crowd >= 0.7) {
     const x = W - 58, high = Math.floor(tick / 3) % 2;
     miniPerson(ctx, x, 64, PEOPLE.swinger, { armL: high ? 2 : 0, armR: high ? 2 : 0 });
     ctx.fillStyle = GYM.metalDark;
     ctx.fillRect(x - 1, high ? 64 - 13 : 64 - 6, 3, 3);
   }
 
-  // Hintergrund etwas abdunkeln, damit der Athlet vorne heraussticht
-  ctx.fillStyle = 'rgba(8, 10, 14, 0.28)';
+  // Hintergrund abdunkeln, damit der Athlet vorne heraussticht – nachts stärker
+  ctx.fillStyle = night ? 'rgba(4, 6, 14, 0.48)' : 'rgba(8, 10, 14, 0.28)';
   ctx.fillRect(0, 0, W, BG_H);
   for (let i = 0; i < 4; i++) {
     ctx.fillStyle = `rgba(0, 0, 0, ${0.3 - i * 0.07})`;

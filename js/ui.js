@@ -314,10 +314,11 @@ function renderPrestige() {
   const prog = prestigeProgress();
   $('prestigeInfo').innerHTML = (gain >= 1
     ? `Du würdest <b>${fmt(gain)} 🏆</b> erhalten.`
-    : 'Noch keine Trophäe bereit.') +
+    : 'Lohnt sich noch nicht (0 🏆).') +
     `<br><span class="small nowrap">Nächste Trophäe in ${fmt(Math.ceil(prog.remaining))} Gains</span>`;
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
-  $('btnPrestige').disabled = gain < 1;
+  // Wiedergeburt geht immer – golden wird der Button erst, wenn es Trophäen gibt
+  $('btnPrestige').classList.toggle('btn-gold', gain >= 1);
 }
 
 function renderAchievements() {
@@ -341,7 +342,7 @@ function renderStats() {
     ['Wdh. (gesamt)', fmt(state.allTimeClicks)],
     ['Durch Klicks', fmt(state.clickEarned)],
     ['Gebäude', fmt(totalBuildings)],
-    ['Wiedergeburten', fmt(state.prestigeCount)],
+    ['Wiedergeburten', fmt(state.rebirths)],
     ['Trophäen-Bonus', `+${fmt((D.trophyMult - 1) * 100, 1)} %`],
     ['Goldene Riegel', fmt(state.goldenClicks)],
     ['Wettkämpfe gew.', fmt(state.competitionsWon)],
@@ -403,21 +404,28 @@ function openModal(html, wide = false) {
   return $('modalBody');
 }
 
-function closeModal() {
+// Während der Wiedergeburt lässt sich das Fenster nur über "Neu starten" schließen
+function closeModal(force = false) {
+  if (state.rebirthPending && force !== true) return;
   $('modal').hidden = true;
   $('modalBody').innerHTML = '';
+  $('modalClose').hidden = false;
 }
+
+const trophyBonusText = () => fmt(trophyBonus() * 100, 1) + ' %';
 
 function openTrophyShop() {
-  renderTrophyShop(openModal(''));
+  const body = openModal('');
+  const rerender = () => renderTrophyShop(body, rerender);
+  rerender();
 }
 
-function renderTrophyShop(body) {
-  const per = hasTU('legacy') ? 3 : 2;
-  body.innerHTML = `
-    <h2>🏆 Trophäen-Shop</h2>
+// el: Ziel-Element, rerender: wird nach einem Kauf aufgerufen, withHeader: Überschrift anzeigen
+function renderTrophyShop(el, rerender, withHeader = true) {
+  el.innerHTML = `
+    ${withHeader ? `<h2>🏆 Trophäen-Shop</h2>
     <p class="muted">Du hast <b>${fmt(state.trophies)} Trophäen</b>. Jede <b>nicht ausgegebene</b> Trophäe gibt
-      +${per} % auf alle Gains – überleg dir also gut, was du kaufst. Gekauftes bleibt bei jeder Wiedergeburt erhalten.</p>
+      +${trophyBonusText()} auf alle Gains – überleg dir also gut, was du kaufst. Gekauftes bleibt bei jeder Wiedergeburt erhalten.</p>` : ''}
     <div class="tshop">
       ${TROPHY_UPGRADES.map(t => {
         const owned = hasTU(t.id);
@@ -432,54 +440,103 @@ function renderTrophyShop(body) {
           </div>`;
       }).join('')}
     </div>`;
-  body.querySelectorAll('[data-tu]').forEach(btn => btn.addEventListener('click', () => {
+  el.querySelectorAll('[data-tu]').forEach(btn => btn.addEventListener('click', () => {
     if (buyTrophyUpgrade(btn.dataset.tu)) {
       Sound.upgrade();
       notify(`${TU_MAP[btn.dataset.tu].icon} ${TU_MAP[btn.dataset.tu].name} gekauft!`, 'gold');
-      renderTrophyShop(body);
+      rerender();
       render();
     }
   }));
 }
 
+// Schritt 1: Bestätigen – geht immer, warnt aber, wenn es (noch) keine Trophäen gibt
 function openPrestige() {
   const gain = prestigeGain();
-  if (gain < 1) return;
-  const spent = skillTrophiesSpent();
+  const prog = prestigeProgress();
+  const worth = gain >= 1;
   const body = openModal(`
     <h2>🔄 Wiedergeburt</h2>
-    <p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>.</p>
+    ${worth
+      ? `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>.</p>`
+      : `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst <b>0 Trophäen</b>.
+           Die nächste Trophäe gibt es in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>.</div>`}
     <div class="two-col">
       <div><h3>❌ Wird zurückgesetzt</h3><ul><li>Gains</li><li>Gebäude</li><li>Upgrades</li></ul></div>
-      <div><h3>✅ Bleibt erhalten</h3><ul><li>Trophäen &amp; Trophäen-Shop</li><li>Erfolge</li><li>Kraft-Level &amp; Muskeln</li><li>Skill-Tree (außer du setzt ihn zurück)</li></ul></div>
+      <div><h3>✅ Bleibt erhalten</h3><ul><li>Trophäen &amp; Trophäen-Shop</li><li>Erfolge</li><li>Kraft-Level &amp; Muskeln</li><li>Skill-Tree (kannst du gleich zurücksetzen)</li></ul></div>
     </div>
-    ${spent > 0 ? `
-      <label class="check">
-        <input type="checkbox" id="prestigeResetSkills">
-        🌳 Skill-Tree zurücksetzen und <b>${spent} 🏆</b> zurückbekommen
-      </label>` : ''}
+    <p class="muted small">Danach kannst du deine Trophäen im Trophäen-Shop und Skill-Tree ausgeben – musst du aber nicht.</p>
     <div class="modal-actions">
       <button class="btn" id="prestigeCancel">Abbrechen</button>
-      <button class="btn btn-gold" id="prestigeConfirm">🔄 Neu starten</button>
+      <button class="btn ${worth ? 'btn-gold' : 'btn-danger'}" id="prestigeConfirm">${worth ? 'Weiter →' : 'Trotzdem neu starten →'}</button>
     </div>`);
-  body.querySelector('#prestigeCancel').addEventListener('click', closeModal);
+  body.querySelector('#prestigeCancel').addEventListener('click', () => closeModal());
   body.querySelector('#prestigeConfirm').addEventListener('click', () => {
-    const resetBox = body.querySelector('#prestigeResetSkills');
-    const got = doPrestige(!!(resetBox && resetBox.checked));
-    closeModal();
+    const got = startRebirth();
+    if (got) Sound.win();
     refreshAll();
-    if (got) {
-      Sound.win();
-      notify(`🔄 Wiedergeburt! +${fmt(got)} 🏆 – auf ein Neues!`, 'gold');
-    }
+    openRebirthShop(got);
+  });
+}
+
+// Schritt 2: Einkaufen vor dem Neustart (Trophäen-Shop & Skill-Tree)
+function openRebirthShop(got = 0) {
+  UI.rebirthTab = UI.rebirthTab || 'shop';
+  const body = openModal('', true);
+  $('modalClose').hidden = true;
+  const rerender = () => renderRebirthShop(body, got, rerender);
+  rerender();
+}
+
+function renderRebirthShop(body, got, rerender) {
+  const spent = skillTrophiesSpent();
+  body.innerHTML = `
+    <h2>🔄 Neue Karriere vorbereiten</h2>
+    <p>${got ? `<b class="gold-text">+${fmt(got)} 🏆 erhalten!</b> ` : ''}Du hast <b>${fmt(state.trophies)} 🏆</b>.
+      Gib sie aus oder spar sie – jede nicht ausgegebene Trophäe bringt +${trophyBonusText()} Gains.</p>
+    <div class="tabs">
+      <button class="tab ${UI.rebirthTab === 'shop' ? 'active' : ''}" data-tab="shop">🏆 Trophäen-Shop</button>
+      <button class="tab ${UI.rebirthTab === 'tree' ? 'active' : ''}" data-tab="tree">🌳 Skill-Tree</button>
+    </div>
+    <div id="rebirthContent"></div>
+    <div class="modal-actions">
+      ${spent > 0 ? `<button class="btn" id="rebirthResetSkills">🌳 Skill-Tree zurücksetzen (+${spent} 🏆)</button>` : ''}
+      <button class="btn btn-gold" id="rebirthStart">💪 Neu starten</button>
+    </div>`;
+
+  const content = body.querySelector('#rebirthContent');
+  if (UI.rebirthTab === 'shop') renderTrophyShop(content, rerender, false);
+  else renderSkillTree(content, rerender, false);
+
+  body.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+    UI.rebirthTab = btn.dataset.tab;
+    rerender();
+  }));
+  const resetBtn = body.querySelector('#rebirthResetSkills');
+  if (resetBtn) resetBtn.addEventListener('click', () => {
+    const refund = resetSkillTree();
+    Sound.buy();
+    notify(`🌳 Skill-Tree zurückgesetzt: +${refund} 🏆`, 'gold');
+    UI.levelKey = null;
+    rerender();
+    render();
+  });
+  body.querySelector('#rebirthStart').addEventListener('click', () => {
+    finishRebirth();
+    closeModal(true);
+    refreshAll();
+    Sound.levelUp();
+    notify('💪 Neue Karriere gestartet – auf ein Neues!', 'gold');
   });
 }
 
 function openSkillTree() {
-  renderSkillTree(openModal('', true));
+  const body = openModal('', true);
+  const rerender = () => renderSkillTree(body, rerender);
+  rerender();
 }
 
-function renderSkillTree(body) {
+function renderSkillTree(el, rerender, withHeader = true) {
   const card = k => {
     const st = skillStatus(k);
     const label = {
@@ -497,10 +554,10 @@ function renderSkillTree(body) {
       </div>`;
   };
 
-  body.innerHTML = `
-    <h2>🌳 Skill-Tree: Trainingsstil</h2>
+  el.innerHTML = `
+    ${withHeader ? `<h2>🌳 Skill-Tree: Trainingsstil</h2>
     <p class="muted">Du hast <b>${fmt(state.trophies)} 🏆</b>. In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
-      Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Trophäen zurück.</p>
+      Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Trophäen zurück.</p>` : ''}
     <div class="tree">
       ${SKILL_BRANCHES.map(br => {
         const ks = SKILLS.filter(k => k.branch === br.id);
@@ -517,13 +574,13 @@ function renderSkillTree(body) {
       }).join('')}
     </div>`;
 
-  body.querySelectorAll('[data-skill]').forEach(btn => btn.addEventListener('click', () => {
+  el.querySelectorAll('[data-skill]').forEach(btn => btn.addEventListener('click', () => {
     const k = SKILL_MAP[btn.dataset.skill];
     if (buySkill(k.id)) {
       Sound.upgrade();
       notify(`${k.icon} Skill gewählt: ${k.name}`, 'gold');
       UI.levelKey = null; // Übungs-Zyklus kann sich geändert haben – keine falsche "Neue Übung"-Meldung
-      renderSkillTree(body);
+      rerender();
       render();
     }
   }));

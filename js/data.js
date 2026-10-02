@@ -77,7 +77,7 @@ const TROPHY_UPGRADES = [
   { id: 'discipline', name: 'Disziplin',            icon: '🌙', cost: 8,  desc: 'Offline-Fortschritt steigt von 10 % auf 50 %.' },
   { id: 'lucky',      name: 'Proteinriegel-Magnet', icon: '🍫', cost: 12, desc: 'Goldene Proteinriegel erscheinen doppelt so oft.' },
   { id: 'veteran',    name: 'Wettkampf-Veteran',    icon: '🎖️', cost: 20, desc: 'Gewonnene Wettkämpfe geben +1 Trophäe extra.' },
-  { id: 'legacy',     name: 'Vermächtnis',          icon: '👑', cost: 40, desc: 'Jede Trophäe gibt +3 % statt +2 % Gains.' },
+  { id: 'legacy',     name: 'Vermächtnis',          icon: '👑', cost: 40, desc: 'Jede Trophäe gibt +1,5 % statt +1 % Gains.' },
 ];
 
 // --- Skill-Tree "Trainingsstil" (kostet Trophäen) --------------------------
@@ -138,8 +138,8 @@ const ACHIEVEMENTS = [
   { id: 'allb',       icon: '🏢', name: 'Volles Studio',          desc: 'Besitze die ersten 7 Gebäudearten (ohne Bein-Gebäude).', check: s => BUILDINGS.filter(b => !b.legs).slice(0, 7).every(b => s.buildings[b.id] > 0) },
   { id: 'chicken',    icon: '🐔', name: 'Hühnerbeine',            desc: 'Wähle Skip Leg Day.',                    check: s => s.skills.includes('legs_skip') },
   { id: 'treeall',    icon: '🌳', name: 'Baumkletterer',          desc: 'Wähle in allen drei Ästen einen Skill.', check: s => SKILL_BRANCHES.every(br => SKILLS.some(k => k.branch === br.id && s.skills.includes(k.id))) },
-  { id: 'prestige1',  icon: '🔄', name: 'Neuanfang',              desc: 'Mach deine erste Wiedergeburt.',         check: s => s.prestigeCount >= 1 },
-  { id: 'prestige5',  icon: '♻️', name: 'Ewiger Kreislauf',       desc: 'Mach 5 Wiedergeburten.',                 check: s => s.prestigeCount >= 5 },
+  { id: 'prestige1',  icon: '🔄', name: 'Neuanfang',              desc: 'Mach deine erste Wiedergeburt mit Trophäen-Gewinn.', check: s => s.prestigeCount >= 1 },
+  { id: 'prestige5',  icon: '♻️', name: 'Ewiger Kreislauf',       desc: 'Mach 5 Wiedergeburten mit Trophäen-Gewinn.',         check: s => s.prestigeCount >= 5 },
   { id: 'golden1',    icon: '🍫', name: 'Süße Belohnung',         desc: 'Klicke einen goldenen Proteinriegel.',   check: s => s.goldenClicks >= 1 },
   { id: 'golden25',   icon: '🎯', name: 'Riegel-Jäger',           desc: 'Klicke 25 goldene Proteinriegel.',       check: s => s.goldenClicks >= 25 },
   { id: 'comp1',      icon: '🎤', name: 'Auf der Bühne',          desc: 'Gewinne einen Wettkampf.',               check: s => s.competitionsWon >= 1 },

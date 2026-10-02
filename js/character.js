@@ -319,17 +319,6 @@ function drawArm(s, d, sh, el, ha, flex = 0) {
   });
 }
 
-function drawDumbbell(s, hx, hy) {
-  hx = Math.round(hx); hy = Math.round(hy);
-  s.part(() => {
-    s.rect(hx - 5, hy, 11, 1, PAL.steel);
-    for (const x of [hx - 6, hx + 5]) {
-      s.rect(x, hy - 2, 2, 5, PAL.plate);
-      s.rect(x + 1, hy - 2, 1, 5, PAL.plateShade);
-    }
-  });
-}
-
 // Stehender Körper von vorne (ohne Arme)
 function drawStandingBody(s, d) {
   const cx = 40, top = 27;
@@ -357,15 +346,55 @@ function scenePosing(s, d, f) {
   if (f > 0.5) sparkles(s, [[12, 12], [68, 18], [16, 34], [64, 5]]);
 }
 
+// Stehender Körper von der Seite (Blick nach rechts). drawBehind() zeichnet Dinge,
+// die hinter dem Oberkörper liegen (z. B. den hinteren Arm).
+function drawStandingSideBody(s, d, drawBehind) {
+  const hip = [35, 50];
+  const shoulder = [38, 31];
+  const head = [40, 20];
+  floorShadow(s, 37, 11);
+  drawLegSide(s, d, [hip[0] - 1, hip[1]], [33, 62], [31, 74], { far: true });
+  if (drawBehind) drawBehind();
+  s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
+  s.part(() => {
+    s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
+    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+  });
+  drawLegSide(s, d, hip, [38, 62], [39, 74]);
+  s.part(() => s.limbShaded(hip[0], hip[1] - 2, hip[0] + 1.5, hip[1] + 6, d.waistR + 0.3, d.th + 0.6, PAL.shorts, PAL.shortsShade));
+  drawHead(s, head[0], head[1], 'right');
+  return { hip, shoulder, head };
+}
+
+function drawFarArm(s, d, shoulder, elbow, hand) {
+  s.part(() => {
+    s.limb(shoulder[0], shoulder[1], elbow[0], elbow[1], d.ua, d.fa, PAL.skinShade);
+    s.limb(elbow[0], elbow[1], hand[0], hand[1], d.fa, d.fa * 0.85, PAL.skinShade);
+  });
+}
+
+// Kurzhantel von der Seite: man sieht die runde Scheibe (die vordere verdeckt die Hand)
+function drawSideDumbbell(s, [x, y], far = false) {
+  s.part(() => {
+    s.discShaded(x, y, 3.6, far ? PAL.plateShade : PAL.plate, far ? '#6e1818' : PAL.plateShade);
+    s.disc(x, y, 1.2, PAL.steel);
+  });
+}
+
+// Seitenansicht: Ellbogen bleibt am Körper, der Unterarm hebt die Hantel bis zum rechten Winkel
 function sceneCurls(s, d, f) {
-  const b = drawStandingBody(s, d);
-  for (const side of [-1, 1]) {
-    const sh = b.shoulder(side);
-    const el = [sh[0] + side * 1.5, sh[1] + 9.5];
-    const ha = lerpPt([sh[0] + side * 1.5, sh[1] + 19], [sh[0], sh[1] + 3], f);
-    drawDumbbell(s, ha[0], ha[1]);
-    drawArm(s, d, sh, el, ha, f * 0.8);
-  }
+  const shoulder = [38.5, 32];
+  const elbow = [39, 44];
+  const angle = f * Math.PI / 2; // 0 = Arm hängt, 90° = Unterarm waagrecht
+  const hand = [elbow[0] + Math.sin(angle) * 11, elbow[1] + Math.cos(angle) * 11];
+  const back = p => [p[0] - 1.5, p[1]];
+
+  drawStandingSideBody(s, d, () => {
+    drawSideDumbbell(s, back(hand), true);
+    drawFarArm(s, d, back(shoulder), back(elbow), back(hand));
+  });
+  drawArm(s, d, shoulder, elbow, hand, f * 1.2);
+  drawSideDumbbell(s, hand);
 }
 
 // Seitenansicht am Kabelturm: Ellbogen bleiben am Körper, der Griff wird von Brusthöhe
@@ -388,28 +417,12 @@ function sceneTriceps(s, d, f) {
   s.part(() => { for (let i = 0; i < 5; i++) s.rect(60, 57 - lift + i * 4, 10, 3, PAL.plate); });
   s.part(() => s.discShaded(pulley[0], pulley[1], 2.5, PAL.steel, PAL.steelDark));
 
-  // Körper (Blick nach rechts zum Turm, leicht nach vorne gebeugt)
-  floorShadow(s, 37, 11);
-  const hip = [35, 50];
+  // Körper (Blick nach rechts zum Turm), hinterer Arm dunkler und verdeckt
   const shoulder = [38, 31];
-  const head = [40, 20];
   const elbow = [39, 44];
   const hand = lerpPt([47, 36], [42, 54], f);
-
-  drawLegSide(s, d, [hip[0] - 1, hip[1]], [33, 62], [31, 74], { far: true });
-  // hinterer Arm (dunkler, verdeckt vom vorderen)
-  s.part(() => {
-    s.limb(shoulder[0] - 1.5, shoulder[1], elbow[0] - 1.5, elbow[1], d.ua, d.fa, PAL.skinShade);
-    s.limb(elbow[0] - 1.5, elbow[1], hand[0] - 1.5, hand[1], d.fa, d.fa * 0.85, PAL.skinShade);
-  });
-  s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
-  s.part(() => {
-    s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
-    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
-  });
-  drawLegSide(s, d, hip, [38, 62], [39, 74]);
-  s.part(() => s.limbShaded(hip[0], hip[1] - 2, hip[0] + 1.5, hip[1] + 6, d.waistR + 0.3, d.th + 0.6, PAL.shorts, PAL.shortsShade));
-  drawHead(s, head[0], head[1], 'right');
+  const back = p => [p[0] - 1.5, p[1]];
+  drawStandingSideBody(s, d, () => drawFarArm(s, d, back(shoulder), back(elbow), back(hand)));
 
   // Kabel vom Turm zum Griff, dann der vordere Arm darüber
   s.line(pulley[0] - 1, pulley[1] + 2, hand[0] + 1, hand[1], PAL.cable);

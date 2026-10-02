@@ -20,7 +20,9 @@ function defaultState() {
     trophyUpgrades: [],
     skills: [],          // Skill-Tree – bleibt bis zur nächsten Wiedergeburt
     achievements: [],
-    prestigeCount: 0,
+    prestigeCount: 0,    // Wiedergeburten mit Trophäen-Gewinn
+    rebirths: 0,         // alle Wiedergeburten
+    rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
     playTime: 0,
     runTime: 0,
     goldenClicks: 0,
@@ -44,6 +46,7 @@ function mergeSave(data) {
   }
   s.buildings = { ...defaultState().buildings, ...(data.buildings || {}) };
   if (!('strengthClicks' in data)) s.strengthClicks = s.allTimeClicks; // alte Spielstände
+  if (!('rebirths' in data)) s.rebirths = s.prestigeCount;
   return s;
 }
 

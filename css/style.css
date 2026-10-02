@@ -381,6 +381,26 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .two-col ul { margin: 0; padding-left: 18px; color: var(--muted); }
 
 .modal-card.wide { width: min(1000px, 100%); }
+.warn {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--danger);
+  background: rgba(255, 93, 93, .1);
+}
+.gold-text { color: var(--gold); }
+.tabs { display: flex; gap: 6px; margin: 14px 0 12px; border-bottom: 1px solid var(--border); }
+.tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 
 /* --- Skill-Tree --- */
