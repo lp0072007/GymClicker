@@ -368,19 +368,43 @@ function drawSideDumbbell(s, [x, y], far = false) {
   drawPlateSide(s, x, y, 3.6, far ? PAL.plateShade : PAL.plate, far ? '#6e1818' : PAL.plateShade);
 }
 
-// Seitenansicht: Ellbogen bleibt am Körper, der Unterarm hebt die Hantel bis zum rechten Winkel
+// Sitzende Kurzhantel-Curls von der Seite: sitzt auf einer Hantelbank (Blick nach rechts),
+// der Oberarm bleibt senkrecht am Körper, der Unterarm hebt die Hantel bis zum rechten Winkel.
 function sceneCurls(s, d, f) {
-  const shoulder = [38.5, 32];
-  const elbow = [39, 44];
-  const angle = f * Math.PI / 2; // 0 = Arm hängt, 90° = Unterarm waagrecht
+  const hip = [33, 57];
+  const shoulder = [33.5, 38];
+  const head = [35, 27];
+  const shoulderJoint = [34, 39];
+  const elbow = [35, 50];
+  const angle = f * Math.PI / 2; // 0 = Arm hängt neben der Bank, 90° = Unterarm waagrecht
   const hand = [elbow[0] + Math.sin(angle) * 11, elbow[1] + Math.cos(angle) * 11];
   const back = p => [p[0] - 1.5, p[1]];
 
-  drawStandingSideBody(s, d, () => {
-    drawSideDumbbell(s, back(hand), true);
-    drawFarArm(s, d, back(shoulder), back(elbow), back(hand));
+  floorShadow(s, 34, 17);
+  // hinterer Arm mit Hantel (liegt hinter Bank und Körper)
+  drawSideDumbbell(s, back(hand), true);
+  drawFarArm(s, d, back(shoulderJoint), back(elbow), back(hand));
+
+  // Hantelbank
+  s.part(() => {
+    s.rect(21, 64, 3, 12, PAL.frame); s.rect(43, 64, 3, 12, PAL.frame);
+    s.rect(18, 76, 9, 2, PAL.frame); s.rect(40, 76, 9, 2, PAL.frame);
   });
-  drawArm(s, d, shoulder, elbow, hand, f * 1.2);
+  s.part(() => { s.rect(17, 60, 32, 4, PAL.pad); s.rect(17, 63, 32, 1, PAL.padShade); });
+
+  // Körper (sitzend)
+  drawLegSide(s, d, [hip[0] - 1, hip[1]], [43, 57.5], [44, 74], { far: true });
+  s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
+  s.part(() => {
+    s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
+    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+  });
+  drawLegSide(s, d, hip, [45, 57], [47, 74]);
+  s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], 45, 0.4), hip[1], d.waistR + 0.6, d.th + 0.8, PAL.shorts, PAL.shortsShade));
+  drawHead(s, head[0], head[1], 'right');
+
+  // vorderer Arm, die Hantelscheibe liegt über der Hand (näher an der Kamera)
+  drawArm(s, d, shoulderJoint, elbow, hand, f * 1.2);
   drawSideDumbbell(s, hand);
 }
 
