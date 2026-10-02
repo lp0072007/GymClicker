@@ -62,6 +62,13 @@ function strengthPerClick() {
   return 1;
 }
 
+// Passive Wiederholungen: Jedes Upgrade der aktuellen Runde trainiert ein bisschen von selbst mit
+const PASSIVE_REPS_PER_UPGRADE = 0.02;
+
+function passiveRepsPerSecond() {
+  return state.upgrades.length * PASSIVE_REPS_PER_UPGRADE;
+}
+
 // --- Berechnung -----------------------------------------------------------
 
 function recalc() {
@@ -300,9 +307,13 @@ function applyStartBonuses() {
   if (hasTU('regular')) state.buildings.partner += 10;
 }
 
+// Trophäen-Shop, Hintergründe und Skill-Tree kann man jederzeit anschauen,
+// aber nur während einer Wiedergeburt einkaufen
+const shopOpen = () => state.rebirthPending;
+
 function buyTrophyUpgrade(id) {
   const t = TU_MAP[id];
-  if (!t || hasTU(id) || state.trophies < t.cost) return false;
+  if (!shopOpen() || !t || hasTU(id) || state.trophies < t.cost) return false;
   state.trophies -= t.cost;
   state.trophyUpgrades.push(id);
   recalc();
@@ -318,7 +329,7 @@ function themeBonus() {
 
 function buyTheme(id) {
   const t = THEME_MAP[id];
-  if (!t || state.themes.includes(id) || state.trophies < t.cost) return false;
+  if (!shopOpen() || !t || state.themes.includes(id) || state.trophies < t.cost) return false;
   state.trophies -= t.cost;
   state.themes.push(id);
   state.theme = id;
@@ -355,7 +366,7 @@ function skillStatus(k) {
 
 function buySkill(id) {
   const k = SKILL_MAP[id];
-  if (!k || skillStatus(k) !== 'available') return false;
+  if (!shopOpen() || !k || skillStatus(k) !== 'available') return false;
   state.experience -= k.cost;
   state.skills.push(id);
   recalc();
@@ -538,6 +549,7 @@ function tick(dt) {
     if (runtime.compResult.timeLeft <= 0) runtime.compResult = null;
   }
   tickPreworkout(dt);
+  state.strengthClicks += passiveRepsPerSecond() * strengthPerClick() * dt;
   recalc();
   addGains(D.gps * dt);
   tickGolden(dt);
@@ -559,5 +571,7 @@ function applyOfflineProgress() {
   const rate = hasSkill('style_cardio') ? 1 : hasTU('discipline') ? 0.5 : 0.1;
   const gained = D.gpsBase * elapsed * rate;
   addGains(gained);
+  // Passive Wiederholungen laufen offline im gleichen Verhältnis weiter
+  state.strengthClicks += passiveRepsPerSecond() * strengthPerClick() * elapsed * rate;
   return { elapsed, gained, rate };
 }

@@ -7,7 +7,8 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
   Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** → wieder Curls …
-- **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht). Jede nicht ausgegebene Trophäe gibt +1 % Gains
+  Jedes Upgrade der aktuellen Runde trainiert passiv mit (+0,02 Wdh./s)
+- **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht) – **nur dort** kann man Trophäen und Erfahrung ausgeben, anschauen geht jederzeit. Jede nicht ausgegebene Trophäe gibt +1 % Gains
 - **⭐ Erfahrung**: Jede Wiedergeburt macht dich dauerhaft ein bisschen schneller – auch ohne Trophäen. 1 Mio. Gains in der Runde = 1 ⭐, 10 Mio. = 2 ⭐, 100 Mio. = 3 ⭐ … (unter 1 Mio. gibt's nichts). Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren
 - **🌳 Skill-Tree „Trainingsstil“**: Mit ⭐ Erfahrung wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)
 - **🔗 Synergien & spätes Spiel**: 4 neue Gebäude nach dem Multiversum-Gym (bis zum Urknall-Studio) und Synergie-Upgrades, bei denen ein Gebäude ein anderes verstärkt
@@ -35,7 +36,7 @@ Dann <http://localhost:5173> öffnen. Der Server schaltet den Browser-Cache ab, 
 ```bash
 node tools/balance-sim.js
 ```
-Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 21 h (aktiv) bzw. 31 h (entspannt) reiner Spielzeit.
+Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 20 h reiner Spielzeit (aktiv wie entspannt).
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 

@@ -396,6 +396,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 /* Platz lassen, damit die Erfolge darunter noch zu sehen sind */
 .upgrade-list { max-height: calc(100vh - 420px); min-height: 160px; overflow-y: auto; padding-right: 4px; }
 .upgrade { padding: 8px 10px; }
+.upgrade-hint { margin: -4px 0 10px; }
 
 /* --- Fliegende Bonus-Objekte (Pixel-Sprites) --- */
 .flyer {

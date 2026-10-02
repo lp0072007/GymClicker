@@ -143,7 +143,9 @@ function render() {
   const gainsText = fmt(Math.floor(state.gains));
   $('gainsCount').textContent = gainsText;
   $('gpsCount').textContent = `${fmt(D.gps, 1)} pro Sekunde`;
-  $('clickPowerInfo').textContent = `${fmt(D.clickPower, 1)} Gains pro Wiederholung`;
+  const passive = passiveRepsPerSecond() * strengthPerClick();
+  $('clickPowerInfo').textContent = `${fmt(D.clickPower, 1)} Gains pro Wiederholung` +
+    (passive > 0 ? ` · +${passive.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Wdh./s durch Upgrades` : '');
   $('trophyCount').textContent = fmt(state.trophies);
   $('xpCount').textContent = fmt(state.experience);
   document.title = `${gainsText} Gains – GymClicker`;
@@ -553,15 +555,20 @@ function openTrophyShop() {
 }
 
 // el: Ziel-Element, rerender: wird nach einem Kauf aufgerufen, withHeader: Überschrift anzeigen
+// Hinweis, wenn man außerhalb einer Wiedergeburt nur schauen, aber nicht kaufen kann
+const SHOP_CLOSED_NOTE = `<div class="note">👀 Hier kannst du dich umschauen und planen –
+  <b>kaufen</b> kannst du erst bei deiner nächsten <b>🔄 Wiedergeburt</b>.</div>`;
+
 function renderTrophyShop(el, rerender, withHeader = true) {
   el.innerHTML = `
     ${withHeader ? `<h2>🏆 Trophäen-Shop</h2>
     <p class="muted">Du hast <b>${fmt(state.trophies)} Trophäen</b>. Jede <b>nicht ausgegebene</b> Trophäe gibt
       +${trophyBonusText()} auf alle Gains – überleg dir also gut, was du kaufst. Gekauftes bleibt bei jeder Wiedergeburt erhalten.</p>` : ''}
+    ${shopOpen() ? '' : SHOP_CLOSED_NOTE}
     <div class="tshop">
       ${TROPHY_UPGRADES.map(t => {
         const owned = hasTU(t.id);
-        const can = !owned && state.trophies >= t.cost;
+        const can = shopOpen() && !owned && state.trophies >= t.cost;
         return `
           <div class="tcard ${owned ? 'owned' : ''}">
             <div class="tcard-icon">${iconHTML(t.px)}</div>
@@ -579,8 +586,8 @@ function renderTrophyShop(el, rerender, withHeader = true) {
       ${GYM_THEMES.map(t => {
         const owned = state.themes.includes(t.id);
         const active = state.theme === t.id;
-        const can = !owned && state.trophies >= t.cost;
-        const label = active ? '✓ Aktiv' : owned ? 'Auswählen' : `${t.cost} 🏆 kaufen`;
+        const can = shopOpen() && !owned && state.trophies >= t.cost;
+        const label = active ? '✓ Aktiv' : owned ? 'Auswählen' : shopOpen() ? `${t.cost} 🏆 kaufen` : `${t.cost} 🏆`;
         return `
           <div class="theme-card ${active ? 'active' : ''} ${owned ? 'owned' : ''}">
             <img class="theme-preview" src="${themePreviewURL(t.id)}" alt="">
@@ -728,18 +735,19 @@ function openSkillTree() {
 function renderSkillTree(el, rerender, withHeader = true) {
   const card = k => {
     const st = skillStatus(k);
+    const buyable = st === 'available' && shopOpen();
     const label = {
       owned: '✓ Gewählt',
       blocked: '🔒 Andere Seite gewählt',
       needs: '🔒 Erst Stufe 1',
       poor: `${k.cost} ⭐`,
-      available: `${k.cost} ⭐ wählen`,
+      available: buyable ? `${k.cost} ⭐ wählen` : `${k.cost} ⭐`,
     }[st];
     return `
       <div class="skill ${st}">
         <div class="skill-head"><span class="skill-icon">${iconHTML(k.px)}</span><b>${k.name}</b></div>
         <small>${k.desc}</small>
-        <button class="btn ${st === 'available' ? 'btn-gold' : ''}" data-skill="${k.id}" ${st === 'available' ? '' : 'disabled'}>${label}</button>
+        <button class="btn ${buyable ? 'btn-gold' : ''}" data-skill="${k.id}" ${buyable ? '' : 'disabled'}>${label}</button>
       </div>`;
   };
 
@@ -748,6 +756,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
     <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's bei jeder Wiedergeburt ab 1 Mio. Gains).
       In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
       Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Erfahrung zurück.</p>` : ''}
+    ${shopOpen() ? '' : SHOP_CLOSED_NOTE}
     <div class="tree">
       ${SKILL_BRANCHES.map(br => {
         const ks = SKILLS.filter(k => k.branch === br.id);
