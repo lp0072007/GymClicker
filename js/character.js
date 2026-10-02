@@ -368,26 +368,53 @@ function sceneCurls(s, d, f) {
   }
 }
 
+// Seitenansicht am Kabelturm: Ellbogen bleiben am Körper, der Griff wird von Brusthöhe
+// bis zu den Oberschenkeln gedrückt – dabei fährt der Gewichtsblock im Turm hoch.
 function sceneTriceps(s, d, f) {
-  const cx = 40;
-  const lift = Math.round(f * 4);
-  const hy = lerp(32, 48, f);
+  const lift = Math.round(f * 5);
+  const pulley = [52, 10];
+
+  // Kabelturm mit Führungsstangen und Gewichtsblock
   s.part(() => {
-    s.rect(6, 2, 4, 76, PAL.frame);
-    s.rect(70, 2, 4, 76, PAL.frame);
-    s.rect(6, 2, 68, 3, PAL.frame);
+    s.rect(56, 2, 3, 76, PAL.frame);
+    s.rect(72, 2, 3, 76, PAL.frame);
+    s.rect(50, 2, 25, 3, PAL.frame);
+    s.rect(54, 76, 23, 2, PAL.frame);
   });
-  s.line(17, 7, cx, 7, PAL.cable);
-  s.line(17, 7, 17, 58 - lift, PAL.cable);
-  s.line(cx, 9, cx, hy, PAL.cable);
-  s.part(() => { for (let i = 0; i < 5; i++) s.rect(12, 58 - lift + i * 4, 10, 3, PAL.plate); });
-  s.part(() => s.discShaded(cx, 7, 2.5, PAL.steel, PAL.steelDark));
-  const b = drawStandingBody(s, d);
-  s.part(() => s.rect(cx - 8, Math.round(hy), 17, 2, PAL.steel));
-  for (const side of [-1, 1]) {
-    const sh = b.shoulder(side);
-    drawArm(s, d, sh, [sh[0] + side * 0.5, sh[1] + 10], [cx + side * 5, hy + 0.5]);
-  }
+  s.line(62, 5, 62, 76, PAL.steelDark);
+  s.line(68, 5, 68, 76, PAL.steelDark);
+  s.line(pulley[0], 7, 65, 7, PAL.cable);
+  s.line(65, 7, 65, 57 - lift, PAL.cable);
+  s.part(() => { for (let i = 0; i < 5; i++) s.rect(60, 57 - lift + i * 4, 10, 3, PAL.plate); });
+  s.part(() => s.discShaded(pulley[0], pulley[1], 2.5, PAL.steel, PAL.steelDark));
+
+  // Körper (Blick nach rechts zum Turm, leicht nach vorne gebeugt)
+  floorShadow(s, 37, 11);
+  const hip = [35, 50];
+  const shoulder = [38, 31];
+  const head = [40, 20];
+  const elbow = [39, 44];
+  const hand = lerpPt([47, 36], [42, 54], f);
+
+  drawLegSide(s, d, [hip[0] - 1, hip[1]], [33, 62], [31, 74], { far: true });
+  // hinterer Arm (dunkler, verdeckt vom vorderen)
+  s.part(() => {
+    s.limb(shoulder[0] - 1.5, shoulder[1], elbow[0] - 1.5, elbow[1], d.ua, d.fa, PAL.skinShade);
+    s.limb(elbow[0] - 1.5, elbow[1], hand[0] - 1.5, hand[1], d.fa, d.fa * 0.85, PAL.skinShade);
+  });
+  s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
+  s.part(() => {
+    s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
+    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+  });
+  drawLegSide(s, d, hip, [38, 62], [39, 74]);
+  s.part(() => s.limbShaded(hip[0], hip[1] - 2, hip[0] + 1.5, hip[1] + 6, d.waistR + 0.3, d.th + 0.6, PAL.shorts, PAL.shortsShade));
+  drawHead(s, head[0], head[1], 'right');
+
+  // Kabel vom Turm zum Griff, dann der vordere Arm darüber
+  s.line(pulley[0] - 1, pulley[1] + 2, hand[0] + 1, hand[1], PAL.cable);
+  s.part(() => s.rect(Math.round(hand[0]) - 2, Math.round(hand[1]) + 1, 5, 2, PAL.steel));
+  drawArm(s, d, [shoulder[0] + 0.5, shoulder[1] + 1], elbow, hand, f * 0.8);
 }
 
 function sceneLat(s, d, f) {
