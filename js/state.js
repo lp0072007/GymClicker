@@ -27,6 +27,7 @@ function defaultState() {
     experience: 0,       // ⭐ Erfahrung zum Ausgeben (Skill-Tree)
     experienceTotal: 0,  // ⭐ je verdiente Erfahrung – je Punkt dauerhaft +1 % Gains
     xpMilestonesRun: 0,  // wie viele ⭐-Ziele in dieser Runde schon erreicht sind
+    xpRunBase: 1e6,      // erstes ⭐-Ziel dieser Runde (wächst mit den Trophäen)
     rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
     playTime: 0,
     runTime: 0,
@@ -54,6 +55,7 @@ function mergeSave(data) {
   s.buildings = { ...defaultState().buildings, ...(data.buildings || {}) };
   if (!('strengthClicks' in data)) s.strengthClicks = s.allTimeClicks; // alte Spielstände
   if (!('rebirths' in data)) s.rebirths = s.prestigeCount;
+  if (!('xpRunBase' in data)) s.xpRunBase = 1e6 * (1 + s.trophiesClaimed + s.trophiesWon);
   // Früher hat der Skill-Tree Trophäen gekostet → die bekommt man zurück, der Baum startet leer
   if (!('experienceTotal' in data)) {
     s.experienceTotal = s.experience;

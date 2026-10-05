@@ -686,10 +686,10 @@ function openPrestige() {
     intro = `<p>Du beendest deine aktuelle Karriere und erhältst <b>${fmt(gain)} 🏆 ${gain === 1 ? 'Trophäe' : 'Trophäen'}</b>.${xpText}</p>`;
   } else if (xp >= 1) {
     intro = `<div class="note">💡 Noch keine Trophäen (nächste in <b>${fmt(Math.ceil(prog.remaining))} Gains</b>).${xpText}
-      In der neuen Runde fangen die ⭐-Ziele wieder bei <b>${fmt(XP_MIN)} Gains</b> an – so sammelst du schnell neue.</div>`;
+      In der neuen Runde fangen die ⭐-Ziele wieder von vorne an (erstes Ziel: <b>${fmt(XP_MIN * (1 + state.trophiesClaimed + state.trophiesWon + gain))} Gains</b>).</div>`;
   } else {
     intro = `<div class="warn">⚠️ <b>Lohnt sich noch nicht:</b> Du bekommst keine Trophäen und hast in dieser Runde noch keine ⭐.
-      Die erste ⭐ gibt es bei <b>${fmt(XP_MIN)} Gains</b> in dieser Runde (noch ${fmt(Math.ceil(XP_MIN - state.runEarned))}).</div>`;
+      Die erste ⭐ gibt es bei <b>${fmt(xpThreshold(0))} Gains</b> in dieser Runde (noch ${fmt(Math.ceil(xpThreshold(0) - state.runEarned))}).</div>`;
   }
   const body = openModal(`
     <h2>🔄 Wiedergeburt</h2>
@@ -791,7 +791,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
 
   el.innerHTML = `
     ${withHeader ? `<h2>🌳 Skill-Tree: Trainingsstil</h2>
-    <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's während jeder Runde: 1. ⭐ bei 1 Mio. Gains, jedes weitere Ziel ×4).
+    <p class="muted">Du hast <b>${fmt(state.experience)} ⭐ Erfahrung</b> (gibt's während jeder Runde: das erste Ziel wächst mit deinen Trophäen, jedes weitere ×4).
       In jedem Ast entscheidest du dich für <b>eine</b> Seite – die andere wird gesperrt.
       Umentscheiden kannst du dich nur bei einer <b>Wiedergeburt</b>, dann bekommst du alle Erfahrung zurück.</p>` : ''}
     ${shopOpen() ? '' : SHOP_CLOSED_NOTE}
@@ -875,6 +875,20 @@ function openSettings() {
     refreshGymBackground();
     notify('Spielstand gelöscht. Neuer Start!');
   });
+}
+
+// Zurück aus einem anderen Tab: kurze Meldung, ab 10 Minuten ein eigenes Fenster
+function showAwaySummary({ elapsed, gained, xp }) {
+  const xpText = xp > 0 ? ` und ${fmt(xp)} ⭐` : '';
+  if (elapsed < 600 || !$('modal').hidden) {
+    notify(`👋 Willkommen zurück! In ${fmtTime(elapsed)} hat dein Gym +${fmt(gained)} Gains${xpText} verdient.`, 'gold');
+    return;
+  }
+  openModal(`
+    <h2>👋 Willkommen zurück!</h2>
+    <p>Du warst <b>${fmtTime(elapsed)}</b> in einem anderen Tab.</p>
+    <p>Dein Gym hat in der Zeit ganz normal weitertrainiert und <b>${fmt(gained)} Gains</b>${xp > 0 ? ` und <b>${fmt(xp)} ⭐</b>` : ''} für dich verdient.</p>
+    <div class="modal-actions"><button class="btn btn-gold" onclick="closeModal()">Weiter trainieren 💪</button></div>`);
 }
 
 function showWelcomeBack(offline) {

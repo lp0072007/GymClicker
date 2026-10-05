@@ -27,7 +27,28 @@ function init() {
 
   setInterval(() => { if (saveGame()) flashSaved(); }, AUTOSAVE_MS);
   window.addEventListener('beforeunload', saveGame);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+
+  // Anderer Tab / Fenster minimiert: Das Gym läuft im Hintergrund normal weiter (der Browser bremst nur
+  // die Timer, die verpasste Zeit wird beim nächsten Tick nachgeholt). Beim Zurückkommen gibt's eine Zusammenfassung.
+  let away = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      saveGame();
+      away = { at: Date.now(), earned: state.allTimeEarned, xp: state.experienceTotal };
+      return;
+    }
+    if (!away) return;
+    const snap = away;
+    away = null;
+    const elapsed = (Date.now() - snap.at) / 1000;
+    if (elapsed < 60) return;
+    // kurz warten, bis der nächste Tick die Zeit im Hintergrund nachgeholt hat
+    setTimeout(() => showAwaySummary({
+      elapsed,
+      gained: state.allTimeEarned - snap.earned,
+      xp: state.experienceTotal - snap.xp,
+    }), 300);
+  });
 }
 
 init();

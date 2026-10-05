@@ -410,17 +410,18 @@ function buildGymFront(L) {
 
   if (L.wide) {
     // Boxsack an einem Gestell (passt so in jeden Hintergrund, auch an den Strand)
+    // (hängt so tief, dass der Boxer daneben ihn mit den Handschuhen trifft)
     s.part(() => {
-      s.rect(29, 14, 2, 47, GYM.metal);
-      s.rect(29, 14, 9, 2, GYM.metal);
+      s.rect(29, 30, 2, 31, GYM.metal);
+      s.rect(29, 30, 9, 2, GYM.metal);
       s.rect(26, 60, 8, 2, GYM.metal);
     });
-    s.line(36, 16, 36, 21, GYM.metalDark);
+    s.line(36, 32, 36, 39, GYM.metalDark);
     s.part(() => {
-      s.rect(33, 22, 7, 15, '#8a2b2b');
-      s.rect(34, 21, 5, 1, '#222222');
-      s.rect(33, 26, 7, 1, '#d9d2c0');
-      s.rect(33, 33, 7, 1, '#d9d2c0');
+      s.rect(33, 41, 7, 15, '#8a2b2b');
+      s.rect(34, 40, 5, 1, '#222222');
+      s.rect(33, 45, 7, 1, '#d9d2c0');
+      s.rect(33, 52, 7, 1, '#d9d2c0');
     });
     // Wasserspender
     s.part(() => {

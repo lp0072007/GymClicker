@@ -241,16 +241,21 @@ function prestigeProgress() {
 }
 
 // ⭐ Erfahrung: gibt es schon WÄHREND der Runde, sobald man ein Ziel erreicht – danach wird das
-// nächste Ziel größer (×4). 1. ⭐ bei 1 Mio. Gains in der Runde, 2. bei 4 Mio., 3. bei 16 Mio. …
-// Nach einer Wiedergeburt fangen die Ziele wieder bei 1 Mio. an.
+// nächste Ziel größer (×4). Jede Runde fängt wieder beim ersten Ziel an (wiederholbar), aber das
+// erste Ziel wächst mit den Trophäen: 1 Mio. × (1 + alle je bekommenen Trophäen) – so wird es nie zu leicht.
 // Erfahrung macht dauerhaft schneller (+1 % je je verdienter ⭐) und ist die Währung für den Skill-Tree.
 const XP_MIN = 1e6;
 const XP_STEP = 4;
 const XP_BONUS = 0.01; // +1 % Gains je Punkt
 
+// Erstes ⭐-Ziel einer neuen Runde – wird beim Rundenstart festgelegt
+function xpBaseForNewRun() {
+  return XP_MIN * (1 + state.trophiesClaimed + state.trophiesWon);
+}
+
 // Gains in dieser Runde, die man für die n-te ⭐ der Runde braucht (n = 0 → erste)
 function xpThreshold(n) {
-  return XP_MIN * Math.pow(XP_STEP, n);
+  return state.xpRunBase * Math.pow(XP_STEP, n);
 }
 
 function xpProgress() {
@@ -316,6 +321,7 @@ function resetSkillTree() {
 function finishRebirth() {
   if (!state.rebirthPending) return;
   state.rebirthPending = false;
+  state.xpRunBase = xpBaseForNewRun();
   applyStartBonuses();
   recalc();
   saveGame();

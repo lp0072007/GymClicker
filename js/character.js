@@ -495,21 +495,30 @@ function sceneLegPress(s, d, f) {
   drawArm(s, d, [shoulder[0] + 1, shoulder[1] + 1], [shoulder[0] + 2, shoulder[1] + 11], [31, 64]);
 }
 
+// Kniebeugen von der Seite: Das Rack steht vor ihm (rechts), er ist mit der Stange einen Schritt
+// zurückgetreten. Die vordere Hantelscheibe ist am nächsten an der Kamera und liegt über Händen und Gesicht.
 function sceneSquat(s, d, f) {
-  floorShadow(s, 40, 13);
+  floorShadow(s, 40, 22);
+  // Rack in Seitenansicht: hintere Stütze (dunkler), vordere Stütze mit J-Haken, Sicherheitsablage
   s.part(() => {
-    s.rect(18, 14, 3, 63, PAL.frame);
-    s.rect(60, 14, 3, 63, PAL.frame);
-    s.rect(14, 76, 52, 2, PAL.frame);
-    s.rect(16, 24, 7, 2, PAL.steelDark);
-    s.rect(58, 24, 7, 2, PAL.steelDark);
+    s.rect(60, 6, 3, 71, PAL.steelDark);
+    s.rect(48, 6, 15, 2, PAL.steelDark);
+  });
+  s.part(() => {
+    s.rect(48, 6, 3, 71, PAL.frame);
+    s.rect(44, 76, 23, 2, PAL.frame);
+  });
+  s.part(() => {
+    s.rect(45, 27, 3, 2, PAL.steel);   // J-Haken (hier lag die Stange)
+    s.rect(45, 25, 1, 2, PAL.steel);
+    s.rect(48, 52, 13, 2, PAL.steel);  // Sicherheitsablage
   });
 
-  const ankle = [40, 74];
-  const knee = lerpPt([41, 62], [45, 62], f);
-  const hip = lerpPt([39, 50], [31, 60], f);
-  const shoulder = lerpPt([40, 30], [38, 41], f);
-  const head = lerpPt([41, 20], [42, 31], f);
+  const ankle = [32, 74];
+  const knee = lerpPt([33, 62], [37, 62], f);
+  const hip = lerpPt([31, 50], [23, 60], f);
+  const shoulder = lerpPt([32, 30], [30, 41], f);
+  const head = lerpPt([33, 20], [34, 31], f);
 
   drawLegSide(s, d, [hip[0] - 1.5, hip[1]], [knee[0] - 1.5, knee[1]], [ankle[0] - 1.5, ankle[1]], { far: true });
   s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
@@ -519,10 +528,10 @@ function sceneSquat(s, d, f) {
   });
   drawLegSide(s, d, hip, knee, ankle);
   s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], knee[0], 0.4), lerp(hip[1], knee[1], 0.4), d.waistR + 1, d.th + 0.8, PAL.shorts, PAL.shortsShade));
-  // Langhantel liegt hinten auf den Schultern
-  drawPlateSide(s, shoulder[0] - 3, shoulder[1] - 2, 6.5);
   drawHead(s, head[0], head[1], 'right');
   drawArm(s, d, [shoulder[0] + 0.5, shoulder[1] + 1], [shoulder[0] - 4, shoulder[1] + 7], [shoulder[0] - 2, shoulder[1] - 2]);
+  // Langhantel liegt hinten auf den Schultern – die vordere Scheibe verdeckt Hände und einen Teil des Gesichts
+  drawPlateSide(s, shoulder[0] - 1, shoulder[1] - 3, 7);
 }
 
 const SCENES = {
