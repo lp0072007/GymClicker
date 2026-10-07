@@ -12,6 +12,46 @@ function darken(hex, factor = 0.72) {
   return '#' + [r, g, b].map(v => Math.round(v * factor).toString(16).padStart(2, '0')).join('');
 }
 
+// Etwas hellere Variante einer Farbe (Lichtkanten)
+function lighten(hex, amount = 0.4) {
+  const [r, g, b] = hexToRgba(hex);
+  return '#' + [r, g, b].map(v => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('');
+}
+
+// Zeichnet ein Pixel-Raster (eine Zeile pro String, '.' = leer) als ein Teil – bekommt also die Umrandung
+function drawPixelGrid(s, rows, colors) {
+  s.part(() => {
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) if (colors[row[x]]) s.set(x, y, colors[row[x]]);
+    });
+  });
+}
+
+// 20 × 20: eingerollte Faust oben (Fingerfalten zeigen zum Bizeps), Unterarm senkrecht, Bizeps-Kuppe,
+// Oberarm läuft links aus dem Bild – so sieht man, dass da noch eine Schulter dranhängt
+const ARM_GRID = [
+  '....................',
+  '....................',
+  '............sssss...',
+  '..........sssssssd..',
+  '..........kkkssssd..',
+  '..........sssssssd..',
+  '..........kkkssssd..',
+  '...........sssssd...',
+  '.....hhhh.o.ssssd...',
+  '....hhssss..ssssd...',
+  '...hssssss..ssssd...',
+  '..sssssssss.ssssd...',
+  'ssssssssssssssssd...',
+  'ssssssssssssssssd...',
+  'sssssssssssssssdd...',
+  'dddssssssssssddd....',
+  '...dddddddddd.......',
+  '....................',
+  '....................',
+  '....................',
+];
+
 const ICON_DRAW = {
   glove(s, c = '#8a5cff') {
     s.part(() => {
@@ -145,12 +185,14 @@ const ICON_DRAW = {
     s.set(16, 6, '#ffb347'); s.set(17, 6, '#ffb347'); s.set(14, 5, '#111111');
     s.line(8, 16, 7, 19, '#ffb347'); s.line(11, 16, 12, 19, '#ffb347');
   },
+  // Angespannter Bizeps (wie 💪): Oberarm mit Bizeps-Kuppe, Unterarm nach oben, Faust. Pixel für Pixel gezeichnet.
   arm(s, c = '#f2b98a') {
-    s.part(() => {
-      s.limb(2, 16, 11, 15, 2.6, 2.4, c);
-      s.disc(7, 12, 4, c);
-      s.limb(11, 15, 13, 6, 2.2, 2, c);
-      s.disc(13, 4, 2.6, c);
+    drawPixelGrid(s, ARM_GRID, {
+      s: c,                  // Haut
+      h: lighten(c, 0.45),   // Licht oben auf dem Bizeps
+      d: darken(c, 0.82),    // Schatten unten / an der Seite
+      k: darken(c, 0.68),    // Fingerlinien der Faust
+      o: PAL.outline,        // Armbeuge: würde sonst als heller Punkt durchscheinen
     });
   },
   burger(s) {
