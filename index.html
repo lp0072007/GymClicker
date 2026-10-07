@@ -4,31 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GymClicker</title>
+  <!-- Hell/Dunkel sofort setzen (gespeicherte Wahl, sonst Systemeinstellung), damit nichts aufblitzt -->
+  <script>
+    (function () {
+      var mode = 'dark';
+      try {
+        mode = localStorage.getItem('gymclicker-ui-theme');
+        if (mode !== 'light' && mode !== 'dark') mode = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      } catch (e) { /* kein Speicher → dunkel */ }
+      document.documentElement.dataset.theme = mode;
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Alle Texte kommen aus js/lang/*.js: data-i18n = Text, data-i18n-title = Tooltip, data-i18n-aria = Vorlesetext -->
+  <!-- Alle Texte kommen aus js/lang/*.js: data-i18n = Text, data-i18n-title = Tooltip, data-i18n-aria = Vorlesetext.
+       data-px = Pixel-Icon (Motiv aus js/icons.js), wird beim Start eingesetzt. -->
   <header class="topbar">
-    <div class="logo">💪 <span>Gym</span>Clicker</div>
+    <div class="logo"><span class="px-slot" data-px="arm"></span><span class="logo-gym">Gym</span>Clicker</div>
     <div class="top-currencies">
       <span class="top-trophies" data-i18n-title="tipTrophies">
-        🏆 <b id="trophyCount">0</b> <small data-i18n="trophies"></small>
+        <span class="px-slot" data-px="trophy"></span> <b id="trophyCount">0</b> <small data-i18n="trophies"></small>
       </span>
       <span class="top-xp" data-i18n-title="tipExperience">
-        ⭐ <b id="xpCount">0</b> <small data-i18n="experience"></small>
+        <span class="px-slot" data-px="star"></span> <b id="xpCount">0</b> <small data-i18n="experience"></small>
       </span>
     </div>
     <div class="top-actions">
       <span id="saveIndicator" class="save-indicator" data-i18n="saved"></span>
-      <button class="btn" id="btnSkillTree">🌳 <span class="hide-sm" data-i18n="skillTree"></span></button>
-      <button class="btn" id="btnTrophyShop">🏆 <span class="hide-sm" data-i18n="trophyShop"></span></button>
-      <button class="btn" id="btnLang" data-i18n-title="language">🌐 <span id="langCode"></span></button>
-      <button class="btn" id="btnSound">🔊</button>
-      <button class="btn" id="btnSave" data-i18n-title="saveNow">💾</button>
-      <button class="btn" id="btnSettings" data-i18n-title="settings">⚙️</button>
+      <button class="btn btn-icon" id="btnSkillTree"><span class="px-slot" data-px="tree"></span><span class="hide-sm" data-i18n="skillTree"></span></button>
+      <button class="btn btn-icon" id="btnTrophyShop"><span class="px-slot" data-px="trophy"></span><span class="hide-sm" data-i18n="trophyShop"></span></button>
+      <button class="btn btn-icon" id="btnLang" data-i18n-title="language"><span class="px-slot" data-px="globe"></span><span id="langCode"></span></button>
+      <button class="btn btn-icon" id="btnTheme"></button>
+      <button class="btn btn-icon" id="btnSound"></button>
+      <button class="btn btn-icon" id="btnSave" data-i18n-title="saveNow"><span class="px-slot" data-px="disk"></span></button>
+      <button class="btn btn-icon" id="btnSettings" data-i18n-title="settings"><span class="px-slot" data-px="gear"></span></button>
     </div>
   </header>
 
@@ -36,12 +49,12 @@
     <!-- Linke Spalte: Wiedergeburt, Statistik -->
     <aside class="panel left">
       <section class="card prestige-box">
-        <h2>🔄 <span data-i18n="rebirth"></span></h2>
+        <h2><span class="px-slot" data-px="arrows"></span> <span data-i18n="rebirth"></span></h2>
         <p id="prestigeInfo" class="muted"></p>
         <div class="bar"><div id="prestigeBar" class="bar-fill gold"></div></div>
         <p id="xpInfo" class="muted xp-info"></p>
         <div class="bar"><div id="xpBar" class="bar-fill xp"></div></div>
-        <button class="btn btn-gold btn-wide" id="btnPrestige">🔄 <span data-i18n="rebirth"></span></button>
+        <button class="btn btn-gold btn-wide" id="btnPrestige" data-i18n="rebirth"></button>
       </section>
 
       <section class="card">

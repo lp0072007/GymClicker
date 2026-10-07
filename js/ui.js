@@ -2,6 +2,34 @@
 // Alle Texte kommen über t() aus dem Sprachpaket (js/lang/*.js).
 
 const $ = id => document.getElementById(id);
+
+// Pixel-Icons statt Emojis: Diese Zeichen in den Texten werden beim Anzeigen zu kleinen Pixel-Icons
+// (Währungen und ein paar Spielobjekte). Alle anderen Emojis gibt es im Spiel nicht.
+const PIXEL_MARKS = { '🏆': ['trophy'], '⭐': ['star'], '💪': ['arm'], '🍫': ['bar'], '🔥': ['tub'], '🔒': ['lock'] };
+const pixInline = px => `<img class="px-inline" src="${iconURL(px)}" alt="">`;
+const pix = text => String(text).replace(/🏆|⭐|💪|🍫|🔥|🔒/gu, m => pixInline(PIXEL_MARKS[m]));
+
+// Platzhalter <span data-px="motiv,farbe"> aus index.html mit Pixel-Icons füllen
+function fillPixelSlots(root = document) {
+  root.querySelectorAll('[data-px]').forEach(el => { el.innerHTML = pixInline(el.dataset.px.split(',')); });
+}
+
+// --- Heller / dunkler Modus ---------------------------------------------------
+// index.html setzt data-theme schon beim Laden (gespeicherte Wahl oder Systemeinstellung)
+const UI_THEME_KEY = 'gymclicker-ui-theme';
+const uiTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+
+function setUiTheme(mode) {
+  document.documentElement.dataset.theme = mode;
+  try { localStorage.setItem(UI_THEME_KEY, mode); } catch (e) { /* dann nur für diesen Besuch */ }
+  updateThemeButton();
+}
+
+function updateThemeButton() {
+  const light = uiTheme() === 'light';
+  $('btnTheme').innerHTML = pixInline(light ? ['moon', '#5b6b8a'] : ['sunny']);
+  $('btnTheme').title = light ? t('themeToDark') : t('themeToLight');
+}
 const UI = {
   buildingEls: {}, upgradeKey: null, achKey: null, charKey: null, oppKey: null, levelKey: null,
   repFrame: 0, repTimers: [], manualUntil: 0, compPhase: null, goldenEl: null, preworkoutEl: null, statsAt: 0,
@@ -11,7 +39,10 @@ const UI = {
 
 function initUI() {
   applyStaticTexts();
+  fillPixelSlots();
   $('langCode').textContent = LANG.toUpperCase();
+  updateThemeButton();
+  $('btnTheme').addEventListener('click', () => setUiTheme(uiTheme() === 'light' ? 'dark' : 'light'));
   buildBuildingRows();
   startGymBackground($('gymBg'), $('stage'));
   startBubbles();
@@ -64,7 +95,7 @@ function initUI() {
 }
 
 function updateSoundButton() {
-  $('btnSound').textContent = Sound.muted ? '🔇' : '🔊';
+  $('btnSound').innerHTML = pixInline(Sound.muted ? ['mute'] : ['speaker']);
   $('btnSound').title = Sound.muted ? t('soundOn') : t('soundOff');
 }
 
@@ -287,7 +318,7 @@ function renderBuildings() {
       el.row.title = t('lockedBySkip');
       setBuildingIcon(el, { building: b.id });
       el.name.textContent = b.name;
-      el.cost.textContent = t('locked');
+      el.cost.innerHTML = pix(t('locked'));
       el.info.textContent = t('skipLegInfo');
       el.owned.textContent = state.buildings[b.id] || '';
       el.strip.hidden = false;
@@ -304,7 +335,7 @@ function renderBuildings() {
       el.row.title = b.desc;
       setBuildingIcon(el, { building: b.id });
       el.name.textContent = b.name;
-      el.cost.textContent = `💪 ${fmt(cost)}` + (n > 1 ? `  (×${n})` : '');
+      el.cost.innerHTML = pix(`💪 ${fmt(cost)}`) + (n > 1 ? `  (×${n})` : '');
       el.info.textContent = t('perEach', { n: fmt(D.perBuilding[b.id], 1) }) +
         (owned ? t('perTotal', { n: fmt(D.perBuilding[b.id] * owned, 1) }) : '');
       el.owned.textContent = owned || '';
@@ -316,7 +347,7 @@ function renderBuildings() {
       el.row.title = '';
       setBuildingIcon(el, ['question']);
       el.name.textContent = '???';
-      el.cost.textContent = `💪 ${fmt(buildingCost(b, 0, 1))}`;
+      el.cost.innerHTML = pix(`💪 ${fmt(buildingCost(b, 0, 1))}`);
       el.info.textContent = t('undiscovered');
       el.owned.textContent = '';
       el.strip.hidden = true;
@@ -344,7 +375,7 @@ function renderUpgrades() {
             <span class="u-name">${u.name}</span>
             <span class="u-desc">${u.desc}</span>
           </span>
-          <span class="u-cost">💪 ${fmt(upgradeCost(u))}</span>
+          <span class="u-cost">${pix('💪')} ${fmt(upgradeCost(u))}</span>
         </button>`).join('');
     }
   }
@@ -357,7 +388,7 @@ function renderStrength() {
   const s = D.strength;
   const ex = EXERCISES[s.exercise];
   $('strLevel').textContent = s.level;
-  $('exerciseInfo').textContent = `${ex.icon} ${ex.name}` + (ex.kg ? ` · ${fmtKg(ex.kg(s.muscle))}` : '');
+  $('exerciseInfo').textContent = ex.name + (ex.kg ? ` · ${fmtKg(ex.kg(s.muscle))}` : '');
   $('strBar').style.width = (s.progress * 100).toFixed(1) + '%';
   $('strNext').textContent = s.nextIsGrowth
     ? t('nextGrowth')
@@ -367,8 +398,8 @@ function renderStrength() {
   const levelKey = `${s.exercise}|${s.muscle}`;
   if (UI.levelKey !== null && levelKey !== UI.levelKey) {
     const oldMuscle = Number(UI.levelKey.split('|')[1]);
-    if (s.muscle > oldMuscle) notify(t('muscleGrew', { n: s.muscle }), 'gold');
-    else notify(t('newExercise', { icon: ex.icon, name: ex.name }), 'gold');
+    if (s.muscle > oldMuscle) notify(t('muscleGrew', { n: s.muscle }), 'gold', ['arm']);
+    else notify(t('newExercise', { name: ex.name }), 'gold', ['dumbbell']);
     Sound.levelUp();
     confetti();
   }
@@ -382,7 +413,7 @@ function renderBuff() {
   if (runtime.clickBuff) parts.push(t('buffClicks', { name: runtime.clickBuff.name, mult: runtime.clickBuff.mult, s: Math.ceil(runtime.clickBuff.timeLeft) }));
   const el = $('buffBar');
   el.hidden = parts.length === 0;
-  el.textContent = parts.join('   ');
+  el.innerHTML = pix(parts.join('   '));
 }
 
 function renderCompetition() {
@@ -396,7 +427,7 @@ function renderCompetition() {
   $('compResult').hidden = !res;
   if (res) {
     $('compResult').className = `comp-result ${res.won ? 'won' : 'lost'}`;
-    $('compResult').textContent = res.won ? t('compWinBig') : t('compLoseBig');
+    $('compResult').innerHTML = pix(res.won ? t('compWinBig') : t('compLoseBig'));
     if (!UI.resultShown) { UI.resultShown = true; if (res.won) confetti(50); }
   } else {
     UI.resultShown = false;
@@ -414,15 +445,15 @@ function renderCompetition() {
     UI.compPhase = c.phase;
     el.classList.toggle('active', c.phase === 'active'); // während des Wettkampfs gehen Klicks durch zum Gym
     const timeSpan = '<span id="compTime"></span>';
-    el.innerHTML = c.phase === 'offer'
-      ? `<div class="comp-title">🏆 ${c.name}</div>
+    el.innerHTML = pix(c.phase === 'offer'
+      ? `<div class="comp-title">${c.name}</div>
          <p>${t('compOffer', { req: c.required, sec: c.duration, reward: tn(c.reward, 'trophy') })}</p>
          <button class="btn btn-gold" data-comp-start>${t('compJoin')}</button>
          <small class="muted">${t('compCloses', { t: timeSpan })}</small>`
-      : `<div class="comp-title">🔥 ${c.name}</div>
+      : `<div class="comp-title">${c.name}</div>
          <div class="vs-row"><span class="vs-name">${t('you')}</span><div class="bar"><div id="compBar" class="bar-fill"></div></div><b id="compClicks"></b></div>
          <div class="vs-row"><span class="vs-name">${t('opponent')}</span><div class="bar"><div id="oppBar" class="bar-fill red"></div></div><b id="oppClicks"></b></div>
-         <small class="muted">${t('compGoal', { req: c.required, t: timeSpan })}</small>`;
+         <small class="muted">${t('compGoal', { req: c.required, t: timeSpan })}</small>`);
   }
   if (c.phase === 'offer') {
     $('compTime').textContent = Math.ceil(c.timeLeft);
@@ -441,14 +472,14 @@ function renderPrestige() {
   const xp = state.xpMilestonesRun;
   const prog = prestigeProgress();
   const xpProg = xpProgress();
-  $('prestigeInfo').innerHTML =
+  $('prestigeInfo').innerHTML = pix(
     `<span class="nowrap">${t('wouldGet', { n: fmt(gain) })}</span>` +
-    `<br><span class="small nowrap">${t('nextTrophyIn', { n: fmt(Math.ceil(prog.remaining)) })}</span>`;
+    `<br><span class="small nowrap">${t('nextTrophyIn', { n: fmt(Math.ceil(prog.remaining)) })}</span>`);
   $('prestigeBar').style.width = (prog.fraction * 100).toFixed(1) + '%';
-  $('xpInfo').innerHTML =
+  $('xpInfo').innerHTML = pix(
     `<span class="nowrap">${t('xpThisRun', { n: fmt(xp) })}</span>` +
     `<br><span class="small nowrap">${t('nextXpAt', { n: fmt(xpProg.next) })}</span>` +
-    `<br><span class="small nowrap">${t('xpTotalBonus', { n: fmt(state.experienceTotal), pct: fmt(state.experienceTotal * XP_BONUS * 100) })}</span>`;
+    `<br><span class="small nowrap">${t('xpTotalBonus', { n: fmt(state.experienceTotal), pct: fmt(state.experienceTotal * XP_BONUS * 100) })}</span>`);
   $('xpBar').style.width = (xpProg.fraction * 100).toFixed(1) + '%';
   // Wiedergeburt geht immer – golden wird der Button, sobald es Trophäen gibt oder man in der Runde ⭐ gesammelt hat
   $('btnPrestige').classList.toggle('btn-gold', gain >= 1 || xp >= 1);
@@ -492,7 +523,7 @@ function renderStats() {
     ['stRunTime', fmtTime(state.runTime)],
     ['stPlayTime', fmtTime(state.playTime)],
   ];
-  $('stats').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join('');
+  $('stats').innerHTML = pix(rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join(''));
 }
 
 // Fliegende Bonus-Objekte als Pixel-Sprites: goldener Proteinriegel (schwebt an einer Stelle)
@@ -591,11 +622,11 @@ function renderTutorial() {
   const key = `${state.tutorialStep}`;
   if (UI.tutKey !== key) {
     UI.tutKey = key;
-    el.innerHTML = `
-      <div class="tut-head"><span>🎓 ${t('tutStep', { n: state.tutorialStep + 1, m: TUTORIAL.length })}</span>
+    el.innerHTML = pix(`
+      <div class="tut-head"><span>${t('tutStep', { n: state.tutorialStep + 1, m: TUTORIAL.length })}</span>
         <button class="tut-skip" data-tut="skip">${t('tutSkip')}</button></div>
       <p>${t(step.text)}</p>
-      ${step.button ? `<button class="btn btn-gold" data-tut="next">${t(step.button)}</button>` : ''}`;
+      ${step.button ? `<button class="btn btn-gold" data-tut="next">${t(step.button)}</button>` : ''}`);
   }
 
   // Unter das Ziel setzen – oder darüber, wenn unten kein Platz ist
@@ -638,11 +669,12 @@ function startBubbles() {
 
 // --- Toasts ---------------------------------------------------------------
 
-function notify(text, kind = '') {
+// px: optionales Pixel-Icon links neben der Meldung (z. B. das Icon des Erfolgs)
+function notify(text, kind = '', px = null) {
   const wrap = $('toasts');
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.textContent = text;
+  el.innerHTML = (px ? iconHTML(px, 'toast-icon') : '') + `<span>${pix(text)}</span>`;
   wrap.appendChild(el);
   while (wrap.children.length > 5) wrap.firstChild.remove();
   setTimeout(() => {
@@ -661,7 +693,7 @@ function flashSaved() {
 // --- Modals ---------------------------------------------------------------
 
 function openModal(html, wide = false) {
-  $('modalBody').innerHTML = html;
+  $('modalBody').innerHTML = pix(html);
   $('modal').querySelector('.modal-card').classList.toggle('wide', wide);
   $('modal').hidden = false;
   return $('modalBody');
@@ -688,7 +720,7 @@ const shopClosedNote = () => `<div class="note">${t('shopClosed')}</div>`;
 
 // el: Ziel-Element, rerender: wird nach einem Kauf aufgerufen, withHeader: Überschrift anzeigen
 function renderTrophyShop(el, rerender, withHeader = true) {
-  el.innerHTML = `
+  el.innerHTML = pix(`
     ${withHeader ? `<h2>${t('tshopTitle')}</h2>
     <p class="muted">${t('tshopIntro', { n: fmt(state.trophies), pct: trophyBonusText() })}</p>` : ''}
     ${shopOpen() ? '' : shopClosedNote()}
@@ -724,12 +756,12 @@ function renderTrophyShop(el, rerender, withHeader = true) {
             <button class="btn ${can ? 'btn-gold' : ''}" data-theme="${th.id}" ${active || (!owned && !can) ? 'disabled' : ''}>${label}</button>
           </div>`;
       }).join('')}
-    </div>`;
+    </div>`);
   el.querySelectorAll('[data-tu]').forEach(btn => btn.addEventListener('click', () => {
     const u = TU_MAP[btn.dataset.tu];
     if (buyTrophyUpgrade(u.id)) {
       Sound.upgrade();
-      notify(t('boughtMsg', { icon: u.icon, name: u.name }), 'gold');
+      notify(t('boughtMsg', { name: u.name }), 'gold', u.px);
       UI.upgradeKey = null; // z. B. Sponsorenvertrag ändert die Preise
       rerender();
       render();
@@ -740,7 +772,7 @@ function renderTrophyShop(el, rerender, withHeader = true) {
     const owned = state.themes.includes(th.id);
     if (owned ? setTheme(th.id) : buyTheme(th.id)) {
       Sound.upgrade();
-      if (!owned) notify(t('newTheme', { icon: th.icon, name: th.name }), 'gold');
+      if (!owned) notify(t('newTheme', { name: th.name }), 'gold', ['brush']);
       refreshGymBackground();
       rerender();
       render();
@@ -813,7 +845,7 @@ function openRebirthShop(got = { trophies: 0, xp: 0 }) {
 
 function renderRebirthShop(body, got, rerender) {
   const spent = skillXpSpent();
-  body.innerHTML = `
+  body.innerHTML = pix(`
     <h2>${t('rsTitle')}</h2>
     <p>${got.trophies || got.xp ? `<b class="gold-text">${t('rsGot', { t: fmt(got.trophies), x: fmt(got.xp) })}</b><br>` : ''}
       ${t('rsHave', { t: fmt(state.trophies), x: fmt(state.experience) })}
@@ -826,7 +858,7 @@ function renderRebirthShop(body, got, rerender) {
     <div class="modal-actions">
       ${spent > 0 ? `<button class="btn" id="rebirthResetSkills">${t('resetTree', { n: spent })}</button>` : ''}
       <button class="btn btn-gold" id="rebirthStart">${t('restart')}</button>
-    </div>`;
+    </div>`);
 
   const content = body.querySelector('#rebirthContent');
   if (UI.rebirthTab === 'shop') renderTrophyShop(content, rerender, false);
@@ -840,7 +872,7 @@ function renderRebirthShop(body, got, rerender) {
   if (resetBtn) resetBtn.addEventListener('click', () => {
     const refund = resetSkillTree();
     Sound.buy();
-    notify(t('treeResetMsg', { n: refund }), 'gold');
+    notify(t('treeResetMsg', { n: refund }), 'gold', ['tree']);
     UI.levelKey = null;
     rerender();
     render();
@@ -850,7 +882,7 @@ function renderRebirthShop(body, got, rerender) {
     closeModal(true);
     refreshAll();
     Sound.levelUp();
-    notify(t('newCareer'), 'gold');
+    notify(t('newCareer'), 'gold', ['arrows']);
   });
 }
 
@@ -889,7 +921,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
     available: buyable ? t('skBuy', { n: sel.cost }) : t('skCost', { n: sel.cost }),
   }[st];
 
-  el.innerHTML = `
+  el.innerHTML = pix(`
     ${withHeader ? `<h2>${t('treeTitle')}</h2>
     <p class="muted">${t('treeIntro', { n: fmt(state.experience) })}</p>` : ''}
     ${shopOpen() ? '' : shopClosedNote()}
@@ -907,7 +939,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
       <span class="skill-icon">${iconHTML(sel.px)}</span>
       <div class="sk-detail-main"><b>${sel.name}</b><small>${sel.desc}</small></div>
       <button class="btn ${buyable ? 'btn-gold' : ''}" data-buy-skill="${sel.id}" ${buyable ? '' : 'disabled'}>${label}</button>
-    </div>`;
+    </div>`);
 
   el.querySelectorAll('[data-skill]').forEach(btn => btn.addEventListener('click', () => {
     UI.skillSel = btn.dataset.skill;
@@ -918,7 +950,7 @@ function renderSkillTree(el, rerender, withHeader = true) {
     const k = SKILL_MAP[buyBtn.dataset.buySkill];
     if (buySkill(k.id)) {
       Sound.upgrade();
-      notify(t('skillBought', { icon: k.icon, name: k.name }), 'gold');
+      notify(t('skillBought', { name: k.name }), 'gold', k.px);
       UI.levelKey = null; // Übungs-Zyklus kann sich geändert haben – keine falsche "Neue Übung"-Meldung
       rerender();
       render();
@@ -950,6 +982,12 @@ function openSettings() {
     <div class="lang-row">${languageButtons()}</div>
     <p class="muted small">${t('setLangHint')}</p>
 
+    <h3>${t('setAppearance')}</h3>
+    <div class="lang-row">
+      <button class="btn ${uiTheme() === 'light' ? 'btn-gold' : ''}" data-ui-theme="light">${pixInline(['sunny'])} ${t('themeLight')}</button>
+      <button class="btn ${uiTheme() === 'dark' ? 'btn-gold' : ''}" data-ui-theme="dark">${pixInline(['moon', '#5b6b8a'])} ${t('themeDark')}</button>
+    </div>
+
     <h3>${t('setTutorial')}</h3>
     <button class="btn" id="restartTutorial">${t('tutorialRestart')}</button>
 
@@ -966,6 +1004,10 @@ function openSettings() {
     <button class="btn btn-danger" id="doReset">${t('wipe')}</button>`);
 
   bindLanguageButtons(body);
+  body.querySelectorAll('[data-ui-theme]').forEach(btn => btn.addEventListener('click', () => {
+    setUiTheme(btn.dataset.uiTheme);
+    body.querySelectorAll('[data-ui-theme]').forEach(b => b.classList.toggle('btn-gold', b === btn));
+  }));
   body.querySelector('#restartTutorial').addEventListener('click', () => {
     state.tutorialStep = 0;
     UI.tutKey = null;

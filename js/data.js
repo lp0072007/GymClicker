@@ -111,7 +111,7 @@ for (const syn of SYNERGIES) {
   const src = BUILDINGS.find(b => b.id === syn.source);
   UPGRADES.push({
     id: syn.id,
-    name: `🔗 ${TX.synergies[syn.id]}`,
+    name: TX.synergies[syn.id], // das grüne Pixel-Icon zeigt, dass es eine Synergie ist
     icon: '🔗',
     px: { building: tb.id, synergy: true },
     cost: Math.max(tb.baseCost, src.baseCost) * 25,

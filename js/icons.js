@@ -306,6 +306,42 @@ const ICON_DRAW = {
     });
     s.rect(9, 12, 2, 3, '#202329');
   },
+  // --- Symbole für die Knöpfe in der Kopfzeile ---
+  globe(s) {
+    s.part(() => s.disc(10, 10, 7.5, '#3d8fd6'));
+    s.recolor(4, 5, 5, 4, '#4cd18a'); s.recolor(11, 9, 5, 5, '#4cd18a'); s.recolor(7, 14, 3, 2, '#4cd18a');
+    s.line(10, 3, 10, 17, '#a8d4f5'); s.line(3, 10, 17, 10, '#a8d4f5');
+  },
+  speaker(s, c = '#cfd3d8') {
+    s.part(() => {
+      s.rect(3, 7, 4, 6, c);
+      for (let j = 0; j < 4; j++) s.rect(7 + j, 6 - j, 1, 8 + 2 * j, c);
+    });
+    if (c === '#cfd3d8') { // Schallwellen – fehlen beim stummen Lautsprecher
+      s.line(13, 7, 13, 12, '#ffd34d'); s.line(15, 5, 15, 14, '#ffd34d'); s.line(17, 4, 17, 15, '#ffd34d');
+    }
+  },
+  mute(s) {
+    ICON_DRAW.speaker(s, '#9aa1ab');
+    for (let i = 0; i < 5; i++) { s.set(13 + i, 7 + i, '#ff4d4d'); s.set(17 - i, 7 + i, '#ff4d4d'); }
+  },
+  disk(s) {
+    s.part(() => {
+      s.rect(3, 3, 14, 14, '#3d6fd6');
+      s.rect(6, 3, 8, 5, '#cfd3d8');
+      s.rect(5, 11, 10, 6, '#f2f2f2');
+    });
+    s.rect(11, 4, 2, 3, '#3d6fd6');
+    s.line(6, 13, 13, 13, '#9aa1ab'); s.line(6, 15, 13, 15, '#9aa1ab');
+  },
+  sunny(s) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      s.part(() => s.limb(10 + Math.cos(a) * 6, 10 + Math.sin(a) * 6, 10 + Math.cos(a) * 8.6, 10 + Math.sin(a) * 8.6, 0.9, 0.6, '#ffb000'));
+    }
+    s.part(() => s.disc(10, 10, 4.6, '#ffd34d'));
+    s.set(8, 8, '#fff1a0'); s.set(9, 8, '#fff1a0'); s.set(8, 9, '#fff1a0');
+  },
   question(s) {
     s.part(() => {
       s.rect(6, 3, 8, 2, '#9aa1ab'); s.rect(12, 5, 2, 4, '#9aa1ab');

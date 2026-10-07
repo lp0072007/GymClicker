@@ -1,14 +1,29 @@
+/* Farben: dunkler Modus (Standard) – der helle Modus überschreibt sie unten.
+   Die Pixel-Szene (Gym, Athlet) und was darüber liegt, bleibt in beiden Modi gleich. */
 :root {
   --bg: #111317;
   --panel: #191c22;
   --panel-2: #22262e;
+  --hover: #2a2f39;
   --border: #2f343e;
   --text: #e9ecf1;
   --muted: #98a1b0;
   --accent: #ff7a1a;
-  --accent-2: #ffb35c;
+  --accent-2: #ffb35c;      /* helleres Orange für Verläufe */
+  --accent-text: #ffb35c;   /* Orange als Schriftfarbe (Preise, Namen) */
   --gold: #ffd34d;
+  --gold-text: #ffd34d;
+  --xp-text: #8fd3ff;
   --danger: #ff5d5d;
+  --danger-bg: #3a1717;
+  --danger-text: #ffb3b3;
+  --scroll: #3a4150;
+  --overlay: rgba(0, 0, 0, .65);
+  --shadow: rgba(0, 0, 0, .4);
+  --owned-bg: #3a3218;
+  --select-ring: #ffffff;
+  --glow: rgba(255, 122, 26, .12);
+  --tip-bg: #2a2f38;
 
   --skin: #f1c08f;
   --skin-outline: #b9824f;
@@ -19,6 +34,34 @@
 }
 
 :root { color-scheme: dark; }
+
+/* Heller Modus: warmes Off-White, dunklere Akzente, damit Orange und Gold auf hell lesbar bleiben */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f0e9;
+  --panel: #fbfaf7;
+  --panel-2: #ece8df;
+  --hover: #e2ddd1;
+  --border: #d6d0c3;
+  --text: #1f2126;
+  --muted: #676b74;
+  --accent: #e2600b;
+  --accent-2: #ff9a3c;
+  --accent-text: #b84d06;
+  --gold: #f2b600;
+  --gold-text: #8c6200;
+  --xp-text: #1c6aa8;
+  --danger: #cf3434;
+  --danger-bg: #fbe4e2;
+  --danger-text: #9c1f1f;
+  --scroll: #c7c0b1;
+  --overlay: rgba(40, 32, 20, .45);
+  --shadow: rgba(70, 55, 30, .16);
+  --owned-bg: #fff2c2;
+  --select-ring: #1f2126;
+  --glow: rgba(226, 96, 11, .10);
+  --tip-bg: #ffffff;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -37,10 +80,10 @@ body {
 }
 
 /* --- Scrollbalken: dünn, dunkel, abgerundet --- */
-* { scrollbar-width: thin; scrollbar-color: #3a4150 transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #3a4150; border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
 h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; }
@@ -63,7 +106,10 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-gold { background: linear-gradient(180deg, #ffd34d, #f0a800); color: #2a1d00; border-color: #f0a800; }
-.btn-danger { background: #3a1717; border-color: var(--danger); color: #ffb3b3; }
+.btn-danger { background: var(--danger-bg); border-color: var(--danger); color: var(--danger-text); }
+/* Knöpfe mit Pixel-Icon */
+.btn-icon { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn-icon .px-inline { margin: -4px 0; }
 .btn-wide { width: 100%; margin-top: 10px; }
 
 /* --- Kopfzeile --- */
@@ -75,11 +121,17 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
-.logo { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: .04em; }
-.logo span { color: var(--accent); }
+.logo { display: flex; align-items: center; gap: 8px; font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: .04em; }
+.logo .px-inline { width: 30px; height: 30px; }
+.logo-gym { color: var(--accent); }
+
+/* Pixel-Icons im Text (statt Emojis): 20 × 20 Pixel, scharf, auf der Textlinie */
+.px-inline { display: inline-block; width: 20px; height: 20px; vertical-align: -5px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.px-slot { display: inline-flex; }
 .top-currencies { margin: 0 auto; display: flex; gap: 18px; font-size: 18px; }
-.top-trophies { color: var(--gold); }
-.top-xp { color: #8fd3ff; }
+.top-trophies { color: var(--gold-text); }
+.top-xp { color: var(--xp-text); }
+.top-trophies, .top-xp { display: inline-flex; align-items: center; gap: 4px; }
 .top-currencies small { color: var(--muted); font-size: 12px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .save-indicator { color: var(--muted); font-size: 12px; opacity: 0; }
@@ -115,7 +167,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   flex-direction: column;
   align-items: center;
   padding: 24px 16px;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 122, 26, .12), transparent 60%);
+  background: radial-gradient(circle at 50% 45%, var(--glow), transparent 60%);
 }
 /* Nichts in der Mitte darf schrumpfen – sonst quetscht der lange Gebäude-Bereich das Gym auf 0 px */
 .center > * { flex-shrink: 0; }
@@ -247,7 +299,11 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .competition.active { pointer-events: none; }
 .competition p { margin: 8px 0; }
 .competition .btn { margin-bottom: 6px; }
-.comp-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--gold); }
+.comp-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: #ffd34d; }
+/* Wettkampf-Kasten liegt über dem Pixel-Gym: bleibt in beiden Modi dunkel */
+.competition { color: #e9ecf1; }
+.competition .muted, .competition .vs-name { color: #b3bac6; }
+.competition .bar { background: #2f343e; }
 
 /* --- Statistik & Erfolge --- */
 .stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; margin: 0; }
@@ -269,7 +325,8 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .ach.hidden-ach:not(.got) { border-style: dashed; }
 .ach .px-icon { width: 30px; height: 30px; }
 
-.prestige-box { border-color: rgba(255, 211, 77, .5); }
+.prestige-box { border-color: var(--gold); }
+.prestige-box h2 { display: flex; align-items: center; gap: 6px; }
 
 /* --- Shop --- */
 .shop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -285,6 +342,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   cursor: pointer;
 }
 .buy-amount button.active { background: var(--accent); color: #fff; }
+.buy-amount button:hover:not(.active) { color: var(--text); }
 
 .building, .upgrade {
   display: flex;
@@ -369,7 +427,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   border-bottom: 1px solid var(--border);
   transform: translateY(-50%) rotate(45deg);
 }
-.bubble-name { font-size: 11px; font-weight: 800; color: var(--accent-2); text-transform: uppercase; letter-spacing: .05em; }
+.bubble-name { font-size: 11px; font-weight: 800; color: var(--accent-text); text-transform: uppercase; letter-spacing: .05em; }
 .bubble-text {
   font-size: 13px;
   line-height: 1.35;
@@ -379,7 +437,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   -webkit-box-orient: vertical;
 }
 .building.affordable, .upgrade.affordable { opacity: 1; border-color: var(--accent); }
-.building.affordable:hover, .upgrade.affordable:hover { background: #2a2f39; }
+.building.affordable:hover, .upgrade.affordable:hover { background: var(--hover); }
 .building.mystery { opacity: .35; cursor: default; }
 .building.locked { opacity: .45; cursor: not-allowed; border-style: dashed; filter: grayscale(1); }
 .building.locked .b-cost { color: var(--muted); }
@@ -389,12 +447,13 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .px-icon { display: block; width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; }
 .b-main, .u-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .b-name, .u-name { font-weight: 700; }
-.b-cost { color: var(--accent-2); font-weight: 600; }
+.b-cost { color: var(--accent-text); font-weight: 600; }
+
 .b-info, .u-desc { color: var(--muted); font-size: 12px; }
 /* Gebäude-Texte bleiben einzeilig, damit die Zeilen nicht springen, wenn Zahlen länger werden */
 .b-name, .b-cost, .b-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .b-owned { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--muted); min-width: 2.2em; text-align: right; }
-.u-cost { color: var(--accent-2); font-weight: 600; white-space: nowrap; }
+.u-cost { color: var(--accent-text); font-weight: 600; white-space: nowrap; }
 /* Platz lassen, damit die Erfolge darunter noch zu sehen sind */
 .upgrade-list { max-height: calc(100vh - 420px); min-height: 160px; overflow-y: auto; padding-right: 4px; }
 .upgrade { padding: 8px 10px; }
@@ -445,10 +504,14 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   border-left: 4px solid var(--accent);
   padding: 10px 14px;
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+  box-shadow: 0 6px 20px var(--shadow);
   animation: slideUp .3s;
   transition: opacity .4s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+.toast .toast-icon { width: 30px; height: 30px; flex-shrink: 0; }
 .toast.gold, .toast.achievement { border-left-color: var(--gold); }
 .toast.out { opacity: 0; }
 
@@ -460,7 +523,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(0, 0, 0, .65);
+  background: var(--overlay);
 }
 .modal-card {
   position: relative;
@@ -507,7 +570,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   border: 1px solid var(--danger);
   background: rgba(255, 93, 93, .1);
 }
-.gold-text { color: var(--gold); }
+.gold-text { color: var(--gold-text); }
 .note {
   margin: 12px 0;
   padding: 10px 12px;
@@ -553,12 +616,13 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 }
 .sk-node .px-icon { width: 26px; height: 26px; }
 .sk-cost { font-size: 10px; line-height: 1; color: var(--muted); }
-.sk-node.owned { border-color: var(--gold); background: #3a3218; box-shadow: 0 0 8px #ffd34d55; }
-.sk-node.owned .sk-cost { color: var(--gold); }
+.sk-node.owned { border-color: var(--gold); background: var(--owned-bg); box-shadow: 0 0 8px #ffd34d55; }
+.sk-node.owned .sk-cost { color: var(--gold-text); }
+.sk-cost .px-inline { width: 10px; height: 10px; vertical-align: -1px; image-rendering: auto; }
 .sk-node.available { border-color: var(--accent); }
 .sk-node.poor { border-color: #6b5a3a; }
 .sk-node.locked { opacity: .45; filter: grayscale(.8); }
-.sk-node.selected { outline: 3px solid #fff; outline-offset: 1px; }
+.sk-node.selected { outline: 3px solid var(--select-ring); outline-offset: 1px; }
 .sk-node:hover { transform: scale(1.06); }
 .sk-detail {
   display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px;
@@ -581,16 +645,16 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .tutorial {
   --arrow-x: 50%;
   position: absolute; z-index: 60; width: min(320px, calc(100vw - 16px));
-  padding: 12px 14px; background: #2a2f38; border: 2px solid var(--accent); border-radius: 12px;
-  box-shadow: 0 8px 24px #0008; font-size: 14px; font-weight: 400;
+  padding: 12px 14px; background: var(--tip-bg); border: 2px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 8px 24px var(--shadow); font-size: 14px; font-weight: 400;
 }
 .tutorial::before {
   content: ''; position: absolute; left: var(--arrow-x); top: -9px; width: 14px; height: 14px; margin-left: -7px;
-  background: #2a2f38; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg);
+  background: var(--tip-bg); border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg);
 }
 .tutorial.above::before { top: auto; bottom: -9px; transform: rotate(225deg); }
 .tutorial p { margin: 6px 0 10px; line-height: 1.4; }
-.tutorial b { color: var(--accent-2); }
+.tutorial b { color: var(--accent-text); }
 .tut-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; }
 .tut-skip { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 .tut-target { outline: 3px solid var(--accent) !important; outline-offset: 3px; animation: tut-pulse 1.2s ease-in-out infinite; }
@@ -675,7 +739,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 
 /* Schmale Handys: 3× statt 4× */
 @media (max-width: 520px) {
-  /* Kopfzeile passt sonst nicht: Speichern läuft ohnehin automatisch, Sprache nur als 🌐 */
+  /* Kopfzeile passt sonst nicht: Speichern läuft ohnehin automatisch, Sprache nur als Globus */
   #btnSave, #langCode { display: none; }
   .topbar { flex-wrap: wrap; }
   .logo { font-size: 20px; }
@@ -684,3 +748,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   .stage.versus #character { transform: translateX(calc(-50% - 75px)); }
   .stage.versus #opponent { transform: translateX(calc(-50% + 75px)) scaleX(-1); }
 }
+
+/* Heller Modus: Pixel-Bühne und Vitrinen behalten ihre dunklen Farben, nur die Schatten werden weicher */
+:root[data-theme="light"] .clicker { box-shadow: 0 10px 30px rgba(70, 55, 30, .25); }
+:root[data-theme="light"] .ach.got, :root[data-theme="light"] .tcard.owned, :root[data-theme="light"] .theme-card.owned { background: var(--owned-bg); }

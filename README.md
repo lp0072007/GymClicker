@@ -5,6 +5,8 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Klicken** = eine Wiederholung → bringt **💪 Gains**
 - **🌐 Drei Sprachen**: Deutsch, Englisch und Italienisch – oben über 🌐 umschaltbar (wird beim ersten Start automatisch erkannt)
 - **🎓 Tutorial**: Fünf kurze Tipps für den Anfang (in ⚙️ neu startbar)
+- **☀️/🌙 Heller und dunkler Modus**: oben umschaltbar (oder in den Einstellungen), beim ersten Start nach Systemeinstellung
+- **Pixel-Icons statt Emojis**: Im Spiel gibt es keine Emojis – Währungen (Trophäen, Erfahrung, Gains), Knöpfe und Meldungen nutzen Pixel-Icons im Stil des Athleten (`js/icons.js`)
 - **Gebäude** (Trainingspartner, Shake-Mixer, … Unendlichkeits-Gym – 24 Stück) produzieren Gains automatisch
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:

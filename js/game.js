@@ -591,7 +591,7 @@ function checkAchievements() {
   for (const a of ACHIEVEMENTS) {
     if (!state.achievements.includes(a.id) && a.check(state, D)) {
       state.achievements.push(a.id);
-      notify(t('achUnlocked', { icon: a.icon, name: a.name }), 'achievement');
+      notify(t('achUnlocked', { name: a.name }), 'achievement', a.px);
       changed = true;
     }
   }
