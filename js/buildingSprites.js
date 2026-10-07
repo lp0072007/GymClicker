@@ -196,6 +196,64 @@ const BUILDING_SPRITES = {
       s.disc(7, 9, 2.6, '#ffffff');
     });
   },
+  simulation(s, v) { // Monitor mit grünem Code
+    s.part(() => {
+      s.rect(1, 3, 12, 10, '#30353d');
+      s.rect(2, 4, 10, 8, '#0b130d');
+      s.rect(6, 13, 2, 2, '#30353d');
+      s.rect(4, 15, 6, 2, '#30353d');
+    });
+    for (let x = 0; x < 5; x++) {
+      for (let y = 0; y < 4; y++) {
+        if ((x * 3 + y * 5 + v) % 4 !== 0) s.set(3 + x * 2, 5 + y * 2, y % 2 ? '#3fe07a' : '#1f9e4f');
+      }
+    }
+  },
+  quantum(s) { // Atom: Kern und drei Bahnen
+    s.part(() => {
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        for (const rot of [0, Math.PI / 3, -Math.PI / 3]) {
+          const ex = Math.cos(a) * 6.2, ey = Math.sin(a) * 2.4;
+          s.set(Math.round(7 + ex * Math.cos(rot) - ey * Math.sin(rot)), Math.round(9 + ex * Math.sin(rot) + ey * Math.cos(rot)), '#7fd3ff');
+        }
+      }
+      s.disc(7, 9, 1.8, '#ff4d6d');
+    });
+    s.set(13, 9, '#ffffff'); s.set(4, 4, '#ffffff'); s.set(4, 14, '#ffffff');
+  },
+  galaxy(s) { // Spiralgalaxie
+    s.part(() => {
+      s.disc(7, 9, 6.5, '#2a1a4a');
+      for (let i = 0; i < 40; i++) {
+        const r = i * 0.16, a = i * 0.32;
+        s.set(Math.round(7 + Math.cos(a) * r), Math.round(9 + Math.sin(a) * r), '#c77dff');
+        s.set(Math.round(7 - Math.cos(a) * r), Math.round(9 - Math.sin(a) * r), '#7fe8ff');
+      }
+      s.disc(7, 9, 1.5, '#fff3c4');
+    });
+  },
+  dimension(s) { // Portal: leuchtender Ring
+    s.part(() => {
+      for (let y = 1; y <= 17; y++) {
+        const half = Math.round(5.5 * Math.sqrt(Math.max(0, 1 - ((y - 9) / 8.4) ** 2)));
+        s.rect(7 - half, y, half * 2, 1, '#2bd9a6');
+        const inner = Math.max(0, half - 2);
+        if (inner > 0 && y > 2 && y < 16) s.rect(7 - inner, y, inner * 2, 1, '#0c3b4a');
+      }
+    });
+    s.rect(6, 7, 2, 4, '#7fffe0');
+  },
+  infinity(s) { // Unendlich-Zeichen
+    s.part(() => {
+      for (let i = 0; i < 120; i++) {
+        const a = (i / 120) * Math.PI * 2;
+        const d = 1 + Math.sin(a) ** 2;
+        const x = 7 + 6.2 * Math.cos(a) / d, y = 9 + 6.2 * Math.sin(a) * Math.cos(a) / d;
+        s.disc(x, y, 1, '#ffd34d');
+      }
+    });
+  },
 };
 
 // Hintergrundfarbe der Vitrine pro Gebäude
@@ -204,6 +262,7 @@ const STRIP_BG = {
   homegym: '#26301f', lab: '#2a2033', legstation: '#2a2a1f', studio: '#1f2433', influencer: '#2d1f33',
   chain: '#1f2d33', olympia: '#1f3324', genlab: '#1f3330', space: '#141a2e', multiverse: '#1e1430',
   timegym: '#2a2414', godgym: '#262a3a', blackhole: '#0d0a14', bigbang: '#2a1414',
+  simulation: '#0f1a12', quantum: '#141f2e', galaxy: '#120c22', dimension: '#0c1f22', infinity: '#221d0c',
 };
 
 const SPRITE_CACHE = {};

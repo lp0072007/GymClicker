@@ -8,27 +8,33 @@
 // - kauft immer das, was sich am schnellsten lohnt (Wartezeit + Amortisation)
 // - klickt jeden goldenen Riegel an und tritt bei jedem Wettkampf an
 // - macht eine Wiedergeburt, sobald sie seine Trophäen verdoppelt
-// - gibt Trophäen nach einem festen Plan im Trophäen-Shop / Skill-Tree aus
+// - gibt Trophäen nach einem festen Plan im Trophäen-Shop aus und ⭐ im Skill-Tree (von der Mitte nach außen)
 
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const FILES = ['js/format.js', 'js/data.js', 'js/state.js', 'js/character.js', 'js/game.js'];
+const FILES = ['js/lang/de.js', 'js/i18n.js', 'js/format.js', 'js/data.js', 'js/state.js', 'js/character.js', 'js/game.js'];
 
 const SCENARIOS = [
   {
     name: 'Aktiv (5 Klicks/s)',
     cps: 5,
-    plan: ['memory', 'talent', 'legs_skip', 'diet_cut', 'style_power', 'regular', 'network', 'legs_skip2',
-           'diet_cut2', 'style_power2', 'discipline', 'lucky', 'veteran', 'legacy'],
+    plan: ['memory', 'talent', 'regular', 'network', 'discipline', 'lucky', 'veteran', 'legacy',
+           'coach', 'caffeine', 'sponsor', 'franchise', 'mentor', 'hibernate', 'immortal',
+           'core', 'grip', 'spotter', 'focus', 'style_power', 'legs_skip', 'legs_skip2', 'style_power2', 'diet_bulk',
+           'ego', 'goldenera', 'diet_bulk2', 'routine', 'recovery', 'superset', 'style_cardio', 'diet_cut', 'legs_love',
+           'legs_love2', 'diet_cut2', 'style_cardio2', 'hiit', 'mealplan'],
   },
   {
     name: 'Entspannt (1 Klick/s)',
     cps: 1,
-    plan: ['memory', 'regular', 'diet_bulk', 'legs_love', 'style_power', 'network', 'talent', 'diet_bulk2',
-           'legs_love2', 'style_power2', 'discipline', 'lucky', 'veteran', 'legacy'],
+    plan: ['memory', 'regular', 'network', 'talent', 'discipline', 'lucky', 'veteran', 'legacy',
+           'coach', 'caffeine', 'sponsor', 'franchise', 'mentor', 'hibernate', 'immortal',
+           'core', 'routine', 'recovery', 'superset', 'style_cardio', 'legs_love', 'diet_cut', 'legs_love2',
+           'style_cardio2', 'diet_cut2', 'hiit', 'mealplan', 'grip', 'spotter', 'focus', 'style_power', 'diet_bulk',
+           'diet_bulk2', 'legs_skip', 'legs_skip2', 'style_power2', 'ego', 'goldenera'],
   },
 ];
 
@@ -95,7 +101,7 @@ function simulate(cfg) {
       state.upgrades.push(u.id); recalc();
       const I2 = incomeBase();
       state.upgrades.pop(); recalc();
-      consider(u.cost, I2 - I, () => buyUpgrade(u.id));
+      consider(upgradeCost(u), I2 - I, () => buyUpgrade(u.id));
     }
     return best;
   }
@@ -107,7 +113,6 @@ function simulate(cfg) {
       const isSkill = id in SKILL_MAP;
       const kind = isSkill ? 'skill' : 'shop';
       if (saving[kind] || (isSkill ? hasSkill(id) : hasTU(id))) continue;
-      if (isSkill && skillStatus(SKILL_MAP[id]) === 'blocked') continue;
       if (!(isSkill ? buySkill(id) : buyTrophyUpgrade(id))) saving[kind] = true;
     }
     // Wenn der Trophäen-Shop fertig ist: Hintergründe der Reihe nach kaufen
@@ -116,7 +121,7 @@ function simulate(cfg) {
     }
   }
 
-  const earnMarks = [[1e3, '1.000 Gains'], [1e6, '1 Mio. Gains'], [1e9, '1 Mrd. Gains'], [1e12, '1 Bio. Gains'], [1e15, '1 Brd. Gains']];
+  const earnMarks = [[1e3, '1.000 Gains'], [1e6, '1 Mio. Gains'], [1e9, '1 Mrd. Gains'], [1e12, '1 Bio. Gains'], [1e15, '1 Brd. Gains'], [1e18, '1 Trio. Gains'], [1e21, '1 Trd. Gains']];
   let done = false;
 
   while (t < maxT && !done) {
@@ -162,9 +167,9 @@ function simulate(cfg) {
     if (m >= 5) mark('m5', 'Muskelstufe 5');
     if (m >= MAX_MUSCLE) mark('m10', `Maximale Muskeln (Stufe ${MAX_MUSCLE})`);
     if (state.trophyUpgrades.length === TROPHY_UPGRADES.length) mark('tshop', 'Trophäen-Shop komplett');
-    if (state.skills.length === 6) mark('skills', 'Skill-Tree komplett (6 Skills)');
+    if (state.skills.length === SKILLS.length) mark('skills', `Skill-Tree komplett (${SKILLS.length} Skills)`);
     if (state.themes.length === GYM_THEMES.length) mark('themes', 'Alle Gym-Hintergründe gekauft');
-    done = state.buildings.bigbang > 0 && seen.has('tshop') && seen.has('m10') && seen.has('skills');
+    done = state.buildings.infinity > 0 && seen.has('tshop') && seen.has('m10') && seen.has('skills');
     if (done) mark('done', '✅ DURCHGESPIELT');
 
     if (snaps.length < checkpoints.length && t >= checkpoints[snaps.length]) {

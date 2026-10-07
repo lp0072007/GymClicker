@@ -4,7 +4,7 @@
 //   { building: id, tier?, synergy? }    → Gebäude-Sprite, mit farbigem Rahmen je Upgrade-Stufe
 
 const ICON_SIZE = 20;
-const TIER_COLORS = ['#cd7f32', '#c0c0c0', '#ffd34d', '#4cd18a', '#ff4d6d', '#7fe8ff', '#c77dff'];
+const TIER_COLORS = ['#cd7f32', '#c0c0c0', '#ffd34d', '#4cd18a', '#ff4d6d', '#7fe8ff', '#c77dff', '#ffffff'];
 
 // Etwas dunklere Variante einer Farbe (für Ränder und Prägungen)
 function darken(hex, factor = 0.72) {

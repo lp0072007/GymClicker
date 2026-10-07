@@ -23,13 +23,14 @@ const PAL = {
 const EXERCISE_CYCLE = ['curls', 'bench', 'lat', 'legpress', 'triceps'];
 
 const EXERCISES = {
-  curls:   { name: 'Hantel-Curls',       icon: '🏋️', kg: m => 8 + 2 * m },
-  bench:    { name: 'Bankdrücken',        icon: '🛏️', kg: m => 40 + 10 * m },
-  lat:      { name: 'Latzug',             icon: '⬇️', kg: m => 35 + 7.5 * m },
-  legpress: { name: 'Beinpresse',         icon: '🦵', kg: m => 80 + 20 * m },
-  triceps:  { name: 'Trizeps-Extensions', icon: '💥', kg: m => 15 + 5 * m },
-  squat:    { name: 'Kniebeugen',         icon: '🦵', kg: m => 60 + 15 * m }, // nur mit "Leg Day Lover"
+  curls:    { icon: '🏋️', kg: m => 8 + 2 * m },
+  bench:    { icon: '🛏️', kg: m => 40 + 10 * m },
+  lat:      { icon: '⬇️', kg: m => 35 + 7.5 * m },
+  legpress: { icon: '🦵', kg: m => 80 + 20 * m },
+  triceps:  { icon: '💥', kg: m => 15 + 5 * m },
+  squat:    { icon: '🦵', kg: m => 60 + 15 * m }, // nur mit "Leg Day Lover"
 };
+for (const [id, ex] of Object.entries(EXERCISES)) ex.name = TX.exercises[id]; // Name aus dem Sprachpaket
 
 const lerp = (a, b, f) => a + (b - a) * f;
 const lerpPt = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];

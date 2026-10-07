@@ -10,23 +10,25 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Alle Texte kommen aus js/lang/*.js: data-i18n = Text, data-i18n-title = Tooltip, data-i18n-aria = Vorlesetext -->
   <header class="topbar">
     <div class="logo">💪 <span>Gym</span>Clicker</div>
     <div class="top-currencies">
-      <span class="top-trophies" title="Trophäen – für den Trophäen-Shop; jede nicht ausgegebene Trophäe erhöht deine Gains">
-        🏆 <b id="trophyCount">0</b> <small>Trophäen</small>
+      <span class="top-trophies" data-i18n-title="tipTrophies">
+        🏆 <b id="trophyCount">0</b> <small data-i18n="trophies"></small>
       </span>
-      <span class="top-xp" title="Erfahrung – für den Skill-Tree; jede je verdiente Erfahrung erhöht deine Gains">
-        ⭐ <b id="xpCount">0</b> <small>Erfahrung</small>
+      <span class="top-xp" data-i18n-title="tipExperience">
+        ⭐ <b id="xpCount">0</b> <small data-i18n="experience"></small>
       </span>
     </div>
     <div class="top-actions">
-      <span id="saveIndicator" class="save-indicator">Gespeichert ✓</span>
-      <button class="btn" id="btnSkillTree">🌳 <span class="hide-sm">Skill-Tree</span></button>
-      <button class="btn" id="btnTrophyShop">🏆 <span class="hide-sm">Trophäen-Shop</span></button>
-      <button class="btn" id="btnSound" title="Ton ausschalten">🔊</button>
-      <button class="btn" id="btnSave" title="Jetzt speichern">💾</button>
-      <button class="btn" id="btnSettings" title="Einstellungen">⚙️</button>
+      <span id="saveIndicator" class="save-indicator" data-i18n="saved"></span>
+      <button class="btn" id="btnSkillTree">🌳 <span class="hide-sm" data-i18n="skillTree"></span></button>
+      <button class="btn" id="btnTrophyShop">🏆 <span class="hide-sm" data-i18n="trophyShop"></span></button>
+      <button class="btn" id="btnLang" data-i18n-title="language">🌐 <span id="langCode"></span></button>
+      <button class="btn" id="btnSound">🔊</button>
+      <button class="btn" id="btnSave" data-i18n-title="saveNow">💾</button>
+      <button class="btn" id="btnSettings" data-i18n-title="settings">⚙️</button>
     </div>
   </header>
 
@@ -34,16 +36,16 @@
     <!-- Linke Spalte: Wiedergeburt, Statistik -->
     <aside class="panel left">
       <section class="card prestige-box">
-        <h2>🔄 Wiedergeburt</h2>
+        <h2>🔄 <span data-i18n="rebirth"></span></h2>
         <p id="prestigeInfo" class="muted"></p>
         <div class="bar"><div id="prestigeBar" class="bar-fill gold"></div></div>
         <p id="xpInfo" class="muted xp-info"></p>
         <div class="bar"><div id="xpBar" class="bar-fill xp"></div></div>
-        <button class="btn btn-gold btn-wide" id="btnPrestige">🔄 Wiedergeburt</button>
+        <button class="btn btn-gold btn-wide" id="btnPrestige">🔄 <span data-i18n="rebirth"></span></button>
       </section>
 
       <section class="card">
-        <h2>Statistik</h2>
+        <h2 data-i18n="stats"></h2>
         <dl id="stats" class="stats"></dl>
       </section>
     </aside>
@@ -52,13 +54,13 @@
     <section class="center">
       <div class="counter">
         <div id="gainsCount" class="gains">0</div>
-        <div class="gains-label">Gains</div>
-        <div id="gpsCount" class="gps">0 pro Sekunde</div>
+        <div class="gains-label" data-i18n="gainsLabel"></div>
+        <div id="gpsCount" class="gps"></div>
       </div>
 
       <!-- Bühne: Pump-Anzeige und Wettkampf liegen über dem Gym, damit nichts verrutscht -->
       <div class="stage" id="stage">
-        <button id="clicker" class="clicker" aria-label="Trainieren">
+        <button id="clicker" class="clicker" data-i18n-aria="train">
           <canvas id="gymBg" width="120" height="80"></canvas>
           <canvas id="opponent" width="80" height="80"></canvas>
           <canvas id="character" width="80" height="80"></canvas>
@@ -70,7 +72,7 @@
 
       <div class="strength">
         <div class="strength-head">
-          <span>Kraft-Level <b id="strLevel">0</b></span>
+          <span><span data-i18n="strengthLevel"></span> <b id="strLevel">0</b></span>
           <span id="exerciseInfo" class="muted"></span>
         </div>
         <div class="bar"><div id="strBar" class="bar-fill"></div></div>
@@ -82,7 +84,7 @@
       </div>
 
       <!-- Sprechblasen der Gebäude (wechseln alle paar Sekunden, Klick = nächste) -->
-      <div class="bubble-row" id="bubbleRow" title="Klick für den nächsten Spruch">
+      <div class="bubble-row" id="bubbleRow" data-i18n-title="bubbleTip">
         <div class="bubble-avatar" id="bubbleIcon"></div>
         <div class="bubble" id="bubble">
           <div class="bubble-name" id="bubbleName"></div>
@@ -92,7 +94,7 @@
 
       <section class="card buildings-card">
         <div class="shop-head">
-          <h2>Gebäude</h2>
+          <h2 data-i18n="buildings"></h2>
           <div class="buy-amount">
             <button data-buy="1">×1</button>
             <button data-buy="10">×10</button>
@@ -107,13 +109,13 @@
     <!-- Rechte Spalte: Upgrades, Erfolge -->
     <aside class="panel right">
       <section class="card">
-        <h2>Upgrades</h2>
-        <p class="muted small upgrade-hint">Jedes Upgrade trainiert mit: +0,02 Wdh./s fürs Kraft-Level</p>
+        <h2 data-i18n="upgrades"></h2>
+        <p class="muted small upgrade-hint" data-i18n="upgradeHint"></p>
         <div id="upgrades" class="upgrade-list"></div>
       </section>
 
       <section class="card">
-        <h2>Erfolge <span id="achCount" class="muted"></span></h2>
+        <h2><span data-i18n="achievements"></span> <span id="achCount" class="muted"></span></h2>
         <div id="achievements" class="ach-grid"></div>
         <p id="achBonus" class="muted small"></p>
       </section>
@@ -121,14 +123,19 @@
   </main>
 
   <div id="toasts" class="toasts"></div>
+  <div id="tutorial" class="tutorial" hidden></div>
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
-      <button class="modal-close" id="modalClose" aria-label="Schließen">✕</button>
+      <button class="modal-close" id="modalClose" data-i18n-aria="close">✕</button>
       <div id="modalBody"></div>
     </div>
   </div>
 
+  <script src="js/lang/de.js"></script>
+  <script src="js/lang/en.js"></script>
+  <script src="js/lang/it.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/format.js"></script>
   <script src="js/data.js"></script>
   <script src="js/state.js"></script>

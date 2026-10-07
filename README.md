@@ -3,15 +3,18 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 
 ## Spielprinzip
 - **Klicken** = eine Wiederholung → bringt **💪 Gains**
-- **Gebäude** (Trainingspartner, Shake-Mixer, … Multiversum-Gym) produzieren Gains automatisch
+- **🌐 Drei Sprachen**: Deutsch, Englisch und Italienisch – oben über 🌐 umschaltbar (wird beim ersten Start automatisch erkannt)
+- **🎓 Tutorial**: Fünf kurze Tipps für den Anfang (in ⚙️ neu startbar)
+- **Gebäude** (Trainingspartner, Shake-Mixer, … Unendlichkeits-Gym – 24 Stück) produzieren Gains automatisch
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
 - **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
   Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** → wieder Curls …
   Jedes Upgrade der aktuellen Runde trainiert passiv mit (+0,02 Wdh./s)
-- **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht) – **nur dort** kann man Trophäen und Erfahrung ausgeben, anschauen geht jederzeit. Jede nicht ausgegebene Trophäe gibt +1 % Gains
+- **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht) – **nur dort** kann man Trophäen und Erfahrung ausgeben, anschauen geht jederzeit. Jede nicht ausgegebene Trophäe gibt +1 % Gains. Trophäen insgesamt = ∛(Gains / 1 Mrd.), ab 1.000 Trophäen wächst es langsamer (8. Wurzel), damit sich das späte Spiel nicht hochschaukelt
+- **🛒 Trophäen-Shop**: 15 dauerhafte Verbesserungen von 1 bis 1.000 🏆 – z. B. Wettkampf-Coach, Sponsorenvertrag (Upgrades −10 %), Mentor (⭐-Ziele nur ×3) und Unsterbliche Legende (alles ×2)
 - **⭐ Erfahrung**: gibt es schon während der Runde, sobald du ein Ziel erreichst – danach wird das nächste Ziel 4× größer (z. B. 1 Mio., 4 Mio., 16 Mio. … Gains in der Runde). Nach einer Wiedergeburt fangen die Ziele wieder von vorne an – das erste Ziel wächst aber mit deinen Trophäen (1 Mio. × (1 + Trophäen)), damit es nicht zu einfach wird. Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren
-- **🌳 Skill-Tree „Trainingsstil“**: Mit ⭐ Erfahrung wählst du in drei Ästen (Beine, Ernährung, Trainingsart) jeweils eine von zwei Seiten, die andere wird gesperrt. Z. B. **🐔 Skip Leg Day**: Klicks ×2 und schnelleres Muskelwachstum, aber alle Bein-Gebäude/-Upgrades gesperrt und Hühnerbeine. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)
-- **🔗 Synergien & spätes Spiel**: 4 neue Gebäude nach dem Multiversum-Gym (bis zum Urknall-Studio) und Synergie-Upgrades, bei denen ein Gebäude ein anderes verstärkt
+- **🏋️ Skill-Tree „die Hantel“**: 23 Skills, angeordnet wie eine Hantel. Man startet in der Mitte und kann jeden Skill kaufen, der neben einem gekauften liegt – links Kraft & Masse, rechts Ausdauer & Beine, außen die teuersten und stärksten. Irgendwann hat man alle. Z. B. **🐔 Skip Leg Day**: Klicks ×2, aber Bein-Gebäude gesperrt und Hühnerbeine – bis man auch **Leg Day Lover** hat. Zurücksetzen nur bei einer Wiedergeburt (alle Erfahrung zurück)
+- **🔗 Synergien & spätes Spiel**: Nach dem Urknall-Studio kommen Simulations-Gym, Quanten-Gym, Galaxie-Liga, Dimensionsportal und Unendlichkeits-Gym. Dazu 17 Synergie-Upgrades (ein Gebäude verstärkt ein anderes), eine 8. Upgrade-Stufe pro Gebäude (ab 250 Stück) und neue Klick- und Global-Upgrades
 - **🎨 Gym-Hintergründe**: Im Trophäen-Shop gibt es Kellergym, Muscle Beach (Tag/Nacht), Profi-Arena und Raumstation – jeder gekaufte gibt dauerhaft einen kleinen Bonus
 - **🔥 Pre-Workout**: Alle paar Minuten fliegt eine Pre-Workout-Dose über den Bildschirm – anklicken gibt 30 s lang ×5 auf Klicks, und der Athlet schwitzt
 - **🏆 Wettkämpfe**: Als Mini-Spiel gegen einen Gegner auf der Bühne – Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
@@ -37,7 +40,18 @@ Dann <http://localhost:5173> öffnen. Der Server schaltet den Browser-Cache ab, 
 ```bash
 node tools/balance-sim.js
 ```
-Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 16–18 h reiner Spielzeit (aktiv wie entspannt).
+Spielt das Spiel mit den echten Spieldateien automatisch durch (aktiver und entspannter Spieler) und zeigt, wann man welche Meilensteine erreicht. Aktuell: durchgespielt nach ca. 30 h (entspannt) bis 42 h (aktiv) reiner Spielzeit.
+
+## Übersetzungen prüfen
+```bash
+node tools/i18n-check.js
+```
+Vergleicht Englisch und Italienisch mit Deutsch: fehlende Texte, Platzhalter `{…}`, HTML-Tags, übrig gebliebene deutsche Wörter und einheitliche Spielbegriffe.
+
+```bash
+node tools/i18n-backtranslate.js
+```
+Übersetzt alle englischen und italienischen Texte mit Google Translate zurück ins Deutsche und schreibt einen Vergleich nach `tools/i18n-backtranslation.md` – so fallen Verwechslungen auf (braucht Internet).
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 
@@ -46,17 +60,21 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 |---|---|
 | `index.html` | Seitenaufbau |
 | `css/style.css` | Design |
-| `js/format.js` | Zahlenformatierung (1,23 Mio. usw.) |
-| `js/data.js` | **Alle Spielinhalte** – Gebäude, Upgrades, Trophäen-Shop, Erfolge (hier balancen!) |
+| `js/lang/de.js`, `en.js`, `it.js` | **Alle Texte** in Deutsch, Englisch, Italienisch |
+| `js/i18n.js` | Sprache erkennen/umschalten, `t('schlüssel')` |
+| `js/format.js` | Zahlenformatierung je Sprache (1,23 Mio. / 1.23 M / 1,23 Mln) |
+| `js/data.js` | **Alle Spielinhalte** – Gebäude, Upgrades, Trophäen-Shop, Skill-Tree, Erfolge (hier balancen!) |
 | `js/state.js` | Spielstand, Speichern/Laden, Export/Import |
 | `js/character.js` | Der Pixel-Art-Athlet und die Übungs-Szenen |
 | `js/background.js` | Animiertes Pixel-Gym im Hintergrund |
 | `js/buildingSprites.js` | Pixel-Sprites der Gebäude für die Vitrinen |
 | `js/sound.js` | 8-Bit-Soundeffekte (WebAudio) |
-| `js/bubbles.js` | Sprüche der Gebäude für die Sprechblasen |
+| `js/bubbles.js` | Auswahl der Sprüche für die Sprechblasen (Texte im Sprachpaket) |
 | `js/icons.js` | Pixel-Icons für Upgrades, Erfolge, Shop und Skill-Tree |
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
-| `js/ui.js` | Darstellung, Fenster, Benachrichtigungen |
+| `js/ui.js` | Darstellung, Fenster, Benachrichtigungen, Tutorial |
 | `js/main.js` | Start, Spielschleife, Autosave |
 | `tools/dev-server.py` | Lokaler Server ohne Cache |
 | `tools/balance-sim.js` | Balancing-Simulation |
+| `tools/i18n-check.js` | Prüft die Sprachpakete |
+| `tools/i18n-backtranslate.js` | Rückübersetzung zur Kontrolle |

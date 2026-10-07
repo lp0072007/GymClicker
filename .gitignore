@@ -1,3 +1,6 @@
 .idea/
 .DS_Store
 Thumbs.db
+
+# Bericht der Rückübersetzung (wird von tools/i18n-backtranslate.js erzeugt)
+tools/i18n-backtranslation.md

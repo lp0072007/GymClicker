@@ -14,7 +14,8 @@ function init() {
 
   if (state.rebirthPending) openRebirthShop(); // Seite wurde mitten in der Wiedergeburt neu geladen
   else if (offline) showWelcomeBack(offline);
-  else if (!loaded) notify('Willkommen bei GymClicker! Klick auf deinen Athleten, um zu trainieren. 💪');
+  else if (!loaded) notify(t('welcome'));
+  for (const text of pendingNotices) notify(text, 'gold');
 
   let last = performance.now();
   setInterval(() => {

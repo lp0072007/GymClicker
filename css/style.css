@@ -529,30 +529,72 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 
-/* --- Skill-Tree --- */
-.tree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.branch { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-.branch h3 { margin: 0 0 10px; text-align: center; }
-.branch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.connector { height: 14px; width: 2px; margin: -4px auto; background: var(--border); }
-.skill {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 12px;
+/* --- Skill-Tree: die Hantel --- */
+.db-sides { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 13px; }
+.db-sides.vertical { flex-direction: column; }
+.db-wrap { display: flex; justify-content: center; padding: 6px 0; }
+.dumbbell { --sk-cell: 56px; display: grid; gap: 6px; position: relative; }
+.dumbbell.vertical { --sk-cell: 50px; }
+/* Stange, Scheiben: Deko hinter den Skills */
+.db-bar { align-self: center; height: 12px; border-radius: 6px; z-index: 0;
+  background: linear-gradient(#c9cfd8, #7d848f 60%, #5b616b); box-shadow: 0 2px 0 #1b1e24; }
+.dumbbell.vertical .db-bar { justify-self: center; align-self: stretch; height: auto; width: 12px;
+  background: linear-gradient(90deg, #c9cfd8, #7d848f 60%, #5b616b); }
+.db-plate { border-radius: 14px; z-index: 0; margin: -4px;
+  background: repeating-linear-gradient(0deg, #262a31 0 6px, #2c3139 6px 12px); border: 2px solid #3c424d;
+  box-shadow: inset 0 0 0 3px #1b1e24; }
+.db-plate.small { background: repeating-linear-gradient(0deg, #2b2a24 0 6px, #333127 6px 12px); border-color: #4a4632; }
+.sk-node {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: var(--sk-cell); height: var(--sk-cell); padding: 2px;
+  background: var(--panel-2); border: 2px solid var(--border); border-radius: 50%;
+  color: var(--text); font: inherit; cursor: pointer;
 }
-.skill small { color: var(--muted); flex: 1; }
-.skill .btn { font-size: 12px; padding: 6px 8px; }
-.skill-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.skill-icon .px-icon { width: 32px; height: 32px; }
-.skill.owned { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
-.skill.available { border-color: var(--accent); }
-.skill.blocked { opacity: .35; filter: grayscale(1); }
-.skill.needs, .skill.poor { opacity: .7; }
+.sk-node .px-icon { width: 26px; height: 26px; }
+.sk-cost { font-size: 10px; line-height: 1; color: var(--muted); }
+.sk-node.owned { border-color: var(--gold); background: #3a3218; box-shadow: 0 0 8px #ffd34d55; }
+.sk-node.owned .sk-cost { color: var(--gold); }
+.sk-node.available { border-color: var(--accent); }
+.sk-node.poor { border-color: #6b5a3a; }
+.sk-node.locked { opacity: .45; filter: grayscale(.8); }
+.sk-node.selected { outline: 3px solid #fff; outline-offset: 1px; }
+.sk-node:hover { transform: scale(1.06); }
+.sk-detail {
+  display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+}
+.sk-detail.owned { border-color: var(--gold); }
+.sk-detail.available { border-color: var(--accent); }
+.sk-detail-main { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.sk-detail-main small { color: var(--muted); font-size: 13px; }
+.skill-icon .px-icon { width: 40px; height: 40px; }
+@media (max-width: 520px) {
+  .sk-detail { flex-wrap: wrap; }
+  .sk-detail .btn { width: 100%; }
+}
+
+/* --- Sprachwahl --- */
+.lang-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+
+/* --- Tutorial --- */
+.tutorial {
+  --arrow-x: 50%;
+  position: absolute; z-index: 60; width: min(320px, calc(100vw - 16px));
+  padding: 12px 14px; background: #2a2f38; border: 2px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 8px 24px #0008; font-size: 14px; font-weight: 400;
+}
+.tutorial::before {
+  content: ''; position: absolute; left: var(--arrow-x); top: -9px; width: 14px; height: 14px; margin-left: -7px;
+  background: #2a2f38; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); transform: rotate(45deg);
+}
+.tutorial.above::before { top: auto; bottom: -9px; transform: rotate(225deg); }
+.tutorial p { margin: 6px 0 10px; line-height: 1.4; }
+.tutorial b { color: var(--accent-2); }
+.tut-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; }
+.tut-skip { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+.tut-target { outline: 3px solid var(--accent) !important; outline-offset: 3px; animation: tut-pulse 1.2s ease-in-out infinite; }
+@keyframes tut-pulse { 50% { outline-color: #ffb35c55; } }
 
 .tshop { display: flex; flex-direction: column; gap: 8px; }
 .tcard {
@@ -624,7 +666,6 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
   .top-actions { gap: 4px; }
   .top-actions .btn { padding: 6px 8px; }
   .gains { font-size: 52px; }
-  .tree { grid-template-columns: 1fr; }
   .upgrade-list { max-height: 320px; }
 }
 
@@ -634,6 +675,10 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 
 /* Schmale Handys: 3× statt 4× */
 @media (max-width: 520px) {
+  /* Kopfzeile passt sonst nicht: Speichern läuft ohnehin automatisch, Sprache nur als 🌐 */
+  #btnSave, #langCode { display: none; }
+  .topbar { flex-wrap: wrap; }
+  .logo { font-size: 20px; }
   .clicker { height: 240px; }
   #character, #opponent { width: 240px; height: 240px; }
   .stage.versus #character { transform: translateX(calc(-50% - 75px)); }

@@ -29,6 +29,9 @@ function defaultState() {
     xpMilestonesRun: 0,  // wie viele ⭐-Ziele in dieser Runde schon erreicht sind
     xpRunBase: 1e6,      // erstes ⭐-Ziel dieser Runde (wächst mit den Trophäen)
     rebirthPending: false, // gerade im Einkaufs-Schritt der Wiedergeburt
+    skillTreeV: 2,       // 2 = Skill-Tree als Hantel (ältere Spielstände bekommen ihre ⭐ zurück)
+    tutorialStep: 0,     // aktueller Tutorial-Schritt (TUTORIAL_DONE = fertig oder übersprungen)
+    tutorialFinished: false, // Tutorial bis zum Ende gemacht (für den Erfolg)
     playTime: 0,
     runTime: 0,
     goldenClicks: 0,
@@ -45,6 +48,12 @@ function defaultState() {
 
 let state = defaultState();
 
+// Meldungen aus dem Laden (z. B. Umstellungen), die nach dem Start angezeigt werden
+const pendingNotices = [];
+
+// Kosten im alten Skill-Tree: Stufe 1 = 2, Stufe 2 (ids mit "2" am Ende) = 5
+const OLD_SKILL_COST = id => /2$/.test(id) ? 5 : 2;
+
 // Fügt einen geladenen Spielstand in die Standardwerte ein,
 // damit neue Felder aus späteren Versionen nicht fehlen.
 function mergeSave(data) {
@@ -56,12 +65,22 @@ function mergeSave(data) {
   if (!('strengthClicks' in data)) s.strengthClicks = s.allTimeClicks; // alte Spielstände
   if (!('rebirths' in data)) s.rebirths = s.prestigeCount;
   if (!('xpRunBase' in data)) s.xpRunBase = 1e6 * (1 + s.trophiesClaimed + s.trophiesWon);
+  // Wer schon gespielt hat, bekommt das Tutorial nicht mehr automatisch
+  if (!('tutorialStep' in data)) s.tutorialStep = (data.allTimeClicks || 0) > 50 ? TUTORIAL_DONE : 0;
   // Früher hat der Skill-Tree Trophäen gekostet → die bekommt man zurück, der Baum startet leer
   if (!('experienceTotal' in data)) {
     s.experienceTotal = s.experience;
-    s.trophies += s.skills.reduce((sum, id) => sum + (SKILL_MAP[id] ? SKILL_MAP[id].cost : 0), 0);
+    s.trophies += s.skills.reduce((sum, id) => sum + OLD_SKILL_COST(id), 0);
     s.skills = [];
   }
+  // Alter Skill-Tree (Äste mit Entweder-oder) → neuer Hantel-Baum: alle ⭐ zurück, Baum startet leer
+  if (!('skillTreeV' in data) && s.skills.length) {
+    const refund = s.skills.reduce((sum, id) => sum + OLD_SKILL_COST(id), 0);
+    s.experience += refund;
+    s.skills = [];
+    pendingNotices.push(t('treeRefund', { n: fmt(refund) }));
+  }
+  s.skillTreeV = 2;
   return s;
 }
 
