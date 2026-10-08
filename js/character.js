@@ -307,9 +307,67 @@ function drawPlateSide(s, x, y, r, color = PAL.plateBlack, ring = PAL.plateRing)
   });
 }
 
-// Kurzhantel von der Seite: man sieht die runde Scheibe (die vordere verdeckt die Hand)
-function drawSideDumbbell(s, [x, y], far = false) {
-  drawPlateSide(s, x, y, 3.6, far ? PAL.plateShade : PAL.plate, far ? '#6e1818' : PAL.plateShade);
+// --- Gewichte wachsen mit der Muskelmasse ----------------------------------
+// Von der Seite schaut man auf die Stirnseite der Stange: Mehrere Scheiben liegen hintereinander,
+// die größte hinten, die kleineren davor – man sieht sie als farbige Ringe (wie Bumper-Plates).
+// Am Anfang hängt nur eine kleine Scheibe dran, als Bodybuilder vier.
+const PLATES = {
+  xs: { r: 3.8, c: '#3fa56f', ring: '#2b7a4f' },   // grün – leicht
+  m:  { r: 5.0, c: '#e8b400', ring: '#a87f00' },   // gelb
+  l:  { r: 6.2, c: '#2f6fed', ring: '#1f4fb0' },   // blau
+  xl: { r: 7.2, c: '#d83a3a', ring: '#9c2424' },   // rot – schwer
+};
+// [ab Muskelmasse, Scheiben von hinten nach vorne]
+const PLATE_LOADOUTS = [
+  [0, ['xs']],
+  [1, ['m']],
+  [2.5, ['l']],
+  [4, ['l', 'xs']],
+  [5.5, ['l', 'm']],
+  [7, ['xl', 'l']],
+  [8.5, ['xl', 'l', 'm']],
+  [10, ['xl', 'l', 'm', 'xs']],
+];
+
+function plateLoadout(t) {
+  const mass = t * MAX_MUSCLE + 1e-9;
+  let plates = PLATE_LOADOUTS[0][1];
+  for (const [min, set] of PLATE_LOADOUTS) if (mass >= min) plates = set;
+  return plates;
+}
+
+// scale: kleiner bei der Kurzhantel; far: hintere Hand (dunkler, liegt im Schatten)
+// Hintere Scheiben sind leicht versetzt (wie ein schräg angesehener Münzstapel), damit man jede einzelne sieht
+function drawLoadedPlates(s, x, y, d, scale = 1, far = false) {
+  const plates = plateLoadout(d.t);
+  plates.forEach((id, i) => {
+    const p = PLATES[id];
+    const back = plates.length - 1 - i; // 0 = vorderste Scheibe (in der Hand)
+    drawPlateSide(s, x - back * 1.6 * scale, y - back * 0.8 * scale, p.r * scale,
+      far ? darken(p.c, 0.6) : p.c, far ? darken(p.ring, 0.6) : p.ring);
+  });
+}
+
+// Kurzhantel von der Seite: man sieht die runden Scheiben (die vordere verdeckt die Hand)
+function drawSideDumbbell(s, d, [x, y], far = false) {
+  drawLoadedPlates(s, x, y, d, 0.62, far);
+}
+
+// Gewichtsblock im Kabelturm: 10 dünne Platten. Der Stift steckt in der untersten ausgewählten Platte –
+// mit mehr Muskelmasse immer tiefer (1 bis 10 Platten). Nur die ausgewählten fahren beim Ziehen hoch.
+const STACK_PLATES = 10;
+const STACK_TOP = 47;      // Oberkante der obersten Platte in Ruhe; je Platte 2 px + 1 px Lücke
+const stackSelected = d => Math.max(1, Math.min(STACK_PLATES, 1 + Math.round(d.t * (STACK_PLATES - 1))));
+
+function drawWeightStack(s, x, d, lift) {
+  const k = stackSelected(d);
+  s.part(() => { // liegen bleibende Platten
+    for (let i = k; i < STACK_PLATES; i++) s.rect(x, STACK_TOP + i * 3, 10, 2, '#5a606b');
+  });
+  s.part(() => { // ausgewählte Platten fahren hoch, rechts schaut der Stift heraus
+    for (let i = 0; i < k; i++) s.rect(x, STACK_TOP + i * 3 - lift, 10, 2, PAL.plate);
+    s.rect(x + 10, STACK_TOP + (k - 1) * 3 - lift, 2, 2, PAL.steel);
+  });
 }
 
 // Sitzende Kurzhantel-Curls von der Seite: sitzt auf einer Hantelbank (Blick nach rechts),
@@ -327,7 +385,7 @@ function sceneCurls(s, d, f) {
 
   floorShadow(s, 34, 17);
   // hinterer Arm mit Hantel (liegt hinter Bank und Körper)
-  drawSideDumbbell(s, back(hand), true);
+  drawSideDumbbell(s, d, back(hand), true);
   drawFarArm(s, d, back(shoulderJoint), back(elbow), back(hand));
 
   // Hantelbank
@@ -350,7 +408,7 @@ function sceneCurls(s, d, f) {
 
   // vorderer Arm, die Hantelscheibe liegt über der Hand (näher an der Kamera)
   drawArm(s, d, shoulderJoint, elbow, hand, f * 1.2);
-  drawSideDumbbell(s, hand);
+  drawSideDumbbell(s, d, hand);
 }
 
 // Seitenansicht am Kabelturm: Ellbogen bleiben am Körper, der Griff wird von Brusthöhe
@@ -369,8 +427,8 @@ function sceneTriceps(s, d, f) {
   s.line(62, 5, 62, 76, PAL.steelDark);
   s.line(68, 5, 68, 76, PAL.steelDark);
   s.line(pulley[0], 7, 65, 7, PAL.cable);
-  s.line(65, 7, 65, 57 - lift, PAL.cable);
-  s.part(() => { for (let i = 0; i < 5; i++) s.rect(60, 57 - lift + i * 4, 10, 3, PAL.plate); });
+  s.line(65, 7, 65, STACK_TOP - lift, PAL.cable);
+  drawWeightStack(s, 60, d, lift);
   s.part(() => s.discShaded(pulley[0], pulley[1], 2.5, PAL.steel, PAL.steelDark));
 
   // Körper (Blick nach rechts zum Turm), hinterer Arm dunkler und verdeckt
@@ -403,8 +461,8 @@ function sceneLat(s, d, f) {
   s.line(stackX + 2, 5, stackX + 2, 76, PAL.steelDark);
   s.line(stackX + 8, 5, stackX + 8, 76, PAL.steelDark);
   s.line(pulley[0] + 2, 6, stackX + 5, 6, PAL.cable);
-  s.line(stackX + 5, 6, stackX + 5, 57 - lift, PAL.cable);
-  s.part(() => { for (let i = 0; i < 5; i++) s.rect(stackX, 57 - lift + i * 4, 10, 3, PAL.plate); });
+  s.line(stackX + 5, 6, stackX + 5, STACK_TOP - lift, PAL.cable);
+  drawWeightStack(s, stackX, d, lift);
   s.part(() => s.discShaded(pulley[0], pulley[1], 2.5, PAL.steel, PAL.steelDark));
 
   // Sitz und Knie-Polster
@@ -463,7 +521,7 @@ function sceneBench(s, d, f) {
   const el = lerpPt([40, back - d.depth + 2], [31, back - d.depth - 11], f);
   drawArm(s, d, sh, el, ha);
   // Die Scheibe ist näher an der Kamera als die Hand → liegt über der Hand
-  drawPlateSide(s, ha[0], ha[1], 6.5);
+  drawLoadedPlates(s, ha[0], ha[1], d);
 }
 
 function sceneLegPress(s, d, f) {
@@ -491,7 +549,7 @@ function sceneLegPress(s, d, f) {
     s.limb(x0, y0, x1, y1, 1.4, 1.4, PAL.steel);   // Fußplatte
   });
   const [px, py] = at(11, 2.5);
-  drawPlateSide(s, px, py, 6);                     // Hantelscheibe auf dem Schlitten
+  drawLoadedPlates(s, px, py, d, 0.85);            // Hantelscheiben auf dem Schlitten
 
   const dir = [-0.46, -0.89];   // Richtung Hüfte → Schulter
   const back = [-0.89, 0.46];   // Richtung Rücken
@@ -552,7 +610,7 @@ function sceneSquat(s, d, f) {
   drawHead(s, head[0], head[1], 'right');
   drawArm(s, d, [shoulder[0] + 0.5, shoulder[1] + 1], [shoulder[0] - 4, shoulder[1] + 7], [shoulder[0] - 2, shoulder[1] - 2]);
   // Langhantel liegt hinten auf den Schultern – die vordere Scheibe verdeckt Hände und einen Teil des Gesichts
-  drawPlateSide(s, shoulder[0] - 1, shoulder[1] - 3, 7);
+  drawLoadedPlates(s, shoulder[0] - 1, shoulder[1] - 3, d);
 }
 
 const SCENES = {
