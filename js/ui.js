@@ -177,13 +177,18 @@ function drawCharacter() {
   const passiveF = passiveRepFrame(now);
   const f = now < UI.manualUntil ? UI.repFrame : passiveF; // eigene Klicks haben Vorrang
   const sweat = isSweating() ? Math.floor(now / 150) % 4 : null;
-  const key = `${s.exercise}|${s.muscle}|${f}|${legs}|${sweat}`;
+  const mass = drawnMass(s.mass);
+  const key = `${s.exercise}|${mass}|${f}|${legs}|${sweat}`;
   if (key !== UI.charKey) {
     UI.charKey = key;
-    renderPixelCharacter($('character'), s.exercise, s.muscle, f, legs, { sweat });
+    renderPixelCharacter($('character'), s.exercise, mass, f, legs, { sweat });
   }
   drawOpponent();
 }
+
+// Muskelmasse zum Zeichnen in Zehntel-Stufen – feiner sieht man es in Pixeln ohnehin nicht,
+// und der Athlet muss nicht bei jedem Tick neu gezeichnet werden
+const drawnMass = mass => Math.round(mass * 10) / 10;
 
 // Gegner beim Wettkampf: macht dieselbe Übung im gleichmäßigen Tempo, das man zum Sieg braucht
 function drawOpponent() {
@@ -192,7 +197,7 @@ function drawOpponent() {
   const s = D.strength;
   const done = c.required * (1 - Math.max(0, c.timeLeft) / c.duration);
   const f = [0, 0.5, 1, 0.5][Math.floor((done % 1) * 4)];
-  const muscle = Math.min(MAX_MUSCLE, s.muscle + 1);
+  const muscle = Math.min(MAX_MUSCLE, drawnMass(s.mass) + 1); // eine Stufe stärker als du
   const key = `${s.exercise}|${muscle}|${f}`;
   if (key === UI.oppKey) return;
   UI.oppKey = key;
@@ -388,18 +393,20 @@ function renderStrength() {
   const s = D.strength;
   const ex = EXERCISES[s.exercise];
   $('strLevel').textContent = s.level;
-  $('exerciseInfo').textContent = ex.name + (ex.kg ? ` · ${fmtKg(ex.kg(s.muscle))}` : '');
+  // Gewichte wachsen mit der Muskelmasse mit (auf 0,5 kg gerundet)
+  $('exerciseInfo').textContent = ex.name + (ex.kg ? ` · ${fmtKg(Math.round(ex.kg(s.mass) * 2) / 2)}` : '');
   $('strBar').style.width = (s.progress * 100).toFixed(1) + '%';
-  $('strNext').textContent = s.nextIsGrowth
-    ? t('nextGrowth')
-    : t('nextExercise', { name: EXERCISES[s.nextExercise].name });
+  $('strNext').textContent = t('nextExercise', { name: EXERCISES[s.nextExercise].name });
   $('strRemain').textContent = t('repsLeft', { n: fmt(s.clicksToNext) });
+  $('muscleStage').textContent = t('muscleStage', { n: s.muscle, m: MAX_MUSCLE });
+  $('muscleBar').style.width = (s.mass / MAX_MUSCLE * 100).toFixed(1) + '%';
 
+  // Neue Übung und Muskelwachstum sind unabhängig voneinander – beides gibt eine Meldung
   const levelKey = `${s.exercise}|${s.muscle}`;
   if (UI.levelKey !== null && levelKey !== UI.levelKey) {
-    const oldMuscle = Number(UI.levelKey.split('|')[1]);
-    if (s.muscle > oldMuscle) notify(t('muscleGrew', { n: s.muscle }), 'gold', ['arm']);
-    else notify(t('newExercise', { name: ex.name }), 'gold', ['dumbbell']);
+    const [oldExercise, oldMuscle] = UI.levelKey.split('|');
+    if (s.muscle > Number(oldMuscle)) notify(t('muscleGrew', { n: s.muscle }), 'gold', ['arm']);
+    if (s.exercise !== oldExercise) notify(t('newExercise', { name: ex.name }), 'gold', ['dumbbell']);
     Sound.levelUp();
     confetti();
   }

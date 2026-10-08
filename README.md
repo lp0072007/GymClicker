@@ -9,9 +9,10 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **Pixel-Icons statt Emojis**: Im Spiel gibt es keine Emojis – Währungen (Trophäen, Erfahrung, Gains), Knöpfe und Meldungen nutzen Pixel-Icons im Stil des Athleten (`js/icons.js`)
 - **Gebäude** (Trainingspartner, Shake-Mixer, … Unendlichkeits-Gym – 24 Stück) produzieren Gains automatisch
 - **Upgrades** verstärken Klicks, einzelne Gebäude oder alles
-- **Kraft-Level**: Dein Pixel-Art-Athlet wird mit allen Klicks *sehr langsam* stärker. Jedes Level schaltet den nächsten Schritt frei:
-  Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → **Muskeln wachsen** → wieder Curls …
+- **Kraft-Level**: Jede Wiederholung zählt. Jedes Level schaltet die nächste Übung frei:
+  Curls → Bankdrücken → Latzug → Beinpresse → Trizeps → wieder Curls …
   Jedes Upgrade der aktuellen Runde trainiert passiv mit (+0,02 Wdh./s)
+- **Muskelmasse**: Der Athlet wird stufenlos immer größer – zu 60 % durch deinen Fortschritt (alle je verdienten Gains) und zu 40 % durch deine Wiederholungen. Wer mehr klickt, ist unterwegs deutlich muskulöser; ganz ausgewachsen (Bodybuilder, Stufe 10) ist man erst gegen Spielende. Die Übungsgewichte wachsen mit
 - **🔄 Wiedergeburt**: Geht jederzeit, lohnt sich aber erst ab 1 Mrd. verdienten Gains – dann gibt es **🏆 Trophäen**. Danach landest du immer im Trophäen-Shop/Skill-Tree und kannst einkaufen (musst aber nicht) – **nur dort** kann man Trophäen und Erfahrung ausgeben, anschauen geht jederzeit. Jede nicht ausgegebene Trophäe gibt +1 % Gains. Trophäen insgesamt = ∛(Gains / 1 Mrd.), ab 1.000 Trophäen wächst es langsamer (8. Wurzel), damit sich das späte Spiel nicht hochschaukelt
 - **🛒 Trophäen-Shop**: 15 dauerhafte Verbesserungen von 1 bis 1.000 🏆 – z. B. Wettkampf-Coach, Sponsorenvertrag (Upgrades −10 %), Mentor (⭐-Ziele nur ×3) und Unsterbliche Legende (alles ×2)
 - **⭐ Erfahrung**: gibt es schon während der Runde, sobald du ein Ziel erreichst – danach wird das nächste Ziel 4× größer (z. B. 1 Mio., 4 Mio., 16 Mio. … Gains in der Runde). Nach einer Wiedergeburt fangen die Ziele wieder von vorne an – das erste Ziel wächst aber mit deinen Trophäen (1 Mio. × (1 + Trophäen)), damit es nicht zu einfach wird. Jede je verdiente ⭐ gibt +1 % Gains, und man gibt sie im Skill-Tree aus, ohne den Bonus zu verlieren

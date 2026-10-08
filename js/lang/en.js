@@ -46,8 +46,10 @@
     tierUpDesc: '{building}: double production. (requires {req})',
     synDesc: '{target}: +{pct}% production per {source}. (requires 15× {target} & 5× {source})',
 
-    nextGrowth: 'Next up: your muscles grow',
     nextExercise: 'Next up: {name}',
+    muscleLabel: 'Muscle mass',
+    muscleStage: 'Stage {n} / {m}',
+    muscleTip: 'Grows with your progress in the game and with every rep – the more you train, the faster you grow.',
     repsLeft: '{n} reps to go',
     muscleGrew: 'Your muscles have grown! (Stage {n})',
     newExercise: 'New exercise: {name}!',
@@ -203,7 +205,7 @@
     tutClick: 'Click your athlete! Every rep earns you <b>gains</b> – that’s your currency.',
     tutBuilding: 'Strong! Now buy a <b>Training Partner</b>. Buildings earn gains for you, even when you’re not clicking.',
     tutUpgrade: '<b>Upgrades</b> make you permanently stronger. Buy one as soon as you can afford it.',
-    tutStrength: 'Every rep raises your <b>strength level</b>. New levels bring new exercises – and eventually your muscles grow!',
+    tutStrength: 'Every rep raises your <b>strength level</b> and brings new exercises. Your <b>muscles</b> grow with every rep and with your progress – all the way to the end of the game!',
     tutPrestige: 'From 1M gains in a run you earn ⭐ <b>experience</b>. A <b>rebirth</b> starts you over and gives you 🏆 <b>trophies</b>. Spend both in the Trophy Shop and the skill tree – that makes you permanently stronger.',
   },
 

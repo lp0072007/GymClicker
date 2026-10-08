@@ -159,13 +159,14 @@ function bodyDims(muscle, legMode = 'normal') {
   const t = Math.min(muscle, MAX_MUSCLE) / MAX_MUSCLE;
   const d = {
     t,
-    ua: 2 + 1.7 * t,      // Oberarm
-    fa: 1.6 + 1.0 * t,    // Unterarm
-    th: 2.6 + 1.4 * t,    // Oberschenkel
-    ca: 2 + 1.0 * t,      // Wade
-    depth: 5 + 2.5 * t,   // Brusttiefe (seitlich)
-    waistR: 4 + 1.0 * t,  // Taille (seitlich)
-    neck: 2 + 1.0 * t,
+    // Spanne bewusst groß: vom schmalen Anfänger (t = 0) bis zum Bodybuilder am Spielende (t = 1)
+    ua: 2 + 3.0 * t,      // Oberarm
+    fa: 1.6 + 1.6 * t,    // Unterarm
+    th: 2.6 + 2.4 * t,    // Oberschenkel
+    ca: 2 + 1.5 * t,      // Wade
+    depth: 5 + 4.5 * t,   // Brusttiefe (seitlich)
+    waistR: 4 + 0.6 * t,  // Taille (seitlich) – wächst kaum mit, das gibt die V-Form
+    neck: 2 + 1.6 * t,
   };
   if (legMode === 'chicken') { d.th = 1.6; d.ca = 1.2; }
   if (legMode === 'big') { d.th += 1.6; d.ca += 1.2; }
@@ -254,12 +255,30 @@ function drawStandingSideBody(s, d, drawBehind) {
   s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
   s.part(() => {
     s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
-    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+    drawChest(s, d, shoulder, hip);
   });
   drawLegSide(s, d, hip, [38, 62], [39, 74]);
   s.part(() => s.limbShaded(hip[0], hip[1] - 2, hip[0] + 1.5, hip[1] + 6, d.waistR + 0.3, d.th + 0.6, PAL.shorts, PAL.shortsShade));
   drawHead(s, head[0], head[1], 'right');
   return { hip, shoulder, head };
+}
+
+// Brustmuskel: sitzt hoch und vorne an der Schulter (nicht wie ein Bauch) und wächst mit der Brusttiefe.
+// Ab mittlerer Masse kommen Muskel-Kanten dazu: Unterkante der Brust und angedeutete Bauchmuskeln –
+// so liest man den großen Oberkörper als Muskeln statt als Bauch. (Läuft innerhalb von s.part().)
+function drawChest(s, d, shoulder, hip) {
+  const cx = shoulder[0] + 2 + d.t, cy = shoulder[1] + 3 + d.t * 0.5, r = d.depth * 0.72;
+  s.discShaded(cx, cy, r, PAL.skin, PAL.skinShade);
+  if (d.t < 0.3) return;
+  for (let a = 0.25; a <= 0.85; a += 0.08) s.set(cx + Math.cos(a * Math.PI) * (r - 0.5), cy + Math.sin(a * Math.PI) * (r - 0.5), PAL.skinShade);
+  if (!hip) return;
+  const top = cy + r + 1.5, bottom = hip[1] - 3;
+  for (let y = top; y <= bottom; y += 3) {
+    const k = (y - shoulder[1]) / (hip[1] - shoulder[1]);
+    const front = lerp(shoulder[0] + d.depth, hip[0] + d.waistR, k) - 2.5; // knapp hinter der Bauch-Vorderkante
+    s.set(front, y, PAL.skinShade);
+    s.set(front - 1, y, PAL.skinShade);
+  }
 }
 
 function drawFarArm(s, d, shoulder, elbow, hand) {
@@ -299,8 +318,9 @@ function sceneCurls(s, d, f) {
   const hip = [33, 57];
   const shoulder = [33.5, 38];
   const head = [35, 27];
-  const shoulderJoint = [34, 39];
-  const elbow = [35, 50];
+  // Mit viel Masse wandert der Arm nach vorne an die Brust – sonst verschwindet er im breiten Oberkörper
+  const shoulderJoint = [34 + 3 * d.t, 39];
+  const elbow = [35 + 5 * d.t, 50];
   const angle = f * Math.PI / 2; // 0 = Arm hängt neben der Bank, 90° = Unterarm waagrecht
   const hand = [elbow[0] + Math.sin(angle) * 11, elbow[1] + Math.cos(angle) * 11];
   const back = p => [p[0] - 1.5, p[1]];
@@ -322,7 +342,7 @@ function sceneCurls(s, d, f) {
   s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
   s.part(() => {
     s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
-    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+    drawChest(s, d, shoulder, hip);
   });
   drawLegSide(s, d, hip, [45, 57], [47, 74]);
   s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], 45, 0.4), hip[1], d.waistR + 0.6, d.th + 0.8, PAL.shorts, PAL.shortsShade));
@@ -406,7 +426,7 @@ function sceneLat(s, d, f) {
   s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
   s.part(() => {
     s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
-    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+    drawChest(s, d, shoulder, hip);
   });
   drawLegSide(s, d, hip, [44, 57], [45, 73]);
   s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], 44, 0.4), hip[1], d.waistR + 0.6, d.th + 0.8, PAL.shorts, PAL.shortsShade));
@@ -437,7 +457,7 @@ function sceneBench(s, d, f) {
   });
   drawLegSide(s, d, hip, [55, 59], [57, 74]);
   s.part(() => s.limbShaded(hip[0] - 3, hip[1], hip[0] + 5, hip[1] - 1.5, d.waistR + 0.6, d.th + 0.8, PAL.shorts, PAL.shortsShade));
-  drawHead(s, 17, 58, 'up');
+  drawHead(s, 17 - 2.5 * d.t, 58, 'up'); // mit viel Masse rückt der Kopf etwas weg von der breiten Schulter
 
   const ha = lerpPt([32, back - 2 * d.depth - 3], [31, back - d.depth - 23], f);
   const el = lerpPt([40, back - d.depth + 2], [31, back - d.depth - 11], f);
@@ -525,7 +545,7 @@ function sceneSquat(s, d, f) {
   s.part(() => s.limb(shoulder[0], shoulder[1], head[0], head[1], d.neck + 0.5, d.neck + 0.5, PAL.skin));
   s.part(() => {
     s.limbShaded(shoulder[0], shoulder[1], hip[0], hip[1], d.depth, d.waistR, PAL.skin, PAL.skinShade);
-    s.discShaded(shoulder[0] + 2.5, shoulder[1] + 4, d.depth * 0.75, PAL.skin, PAL.skinShade); // Brust
+    drawChest(s, d, shoulder, hip);
   });
   drawLegSide(s, d, hip, knee, ankle);
   s.part(() => s.limbShaded(hip[0] - 1, hip[1], lerp(hip[0], knee[0], 0.4), lerp(hip[1], knee[1], 0.4), d.waistR + 1, d.th + 0.8, PAL.shorts, PAL.shortsShade));

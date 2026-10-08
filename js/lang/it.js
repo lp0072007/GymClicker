@@ -47,8 +47,10 @@
     tierUpDesc: '{building}: produzione doppia. (servono {req})',
     synDesc: '{target}: +{pct}% di produzione per ogni {source}. (servono 15× {target} e 5× {source})',
 
-    nextGrowth: 'Prossimo passo: i muscoli crescono',
     nextExercise: 'Prossimo esercizio: {name}',
+    muscleLabel: 'Massa muscolare',
+    muscleStage: 'Livello {n} / {m}',
+    muscleTip: 'Cresce con i tuoi progressi nel gioco e con ogni ripetizione – più ti alleni, più cresci in fretta.',
     repsLeft: 'ancora {n} rip.',
     muscleGrew: 'I tuoi muscoli sono cresciuti! (Livello {n})',
     newExercise: 'Nuovo esercizio: {name}!',
@@ -204,7 +206,7 @@
     tutClick: 'Clicca sul tuo atleta! Ogni ripetizione ti fa guadagnare <b>gains</b> – è la tua valuta.',
     tutBuilding: 'Forte! Ora compra un <b>Compagno di allenamento</b>. Gli edifici guadagnano gains per te, anche quando non clicchi.',
     tutUpgrade: 'I <b>potenziamenti</b> ti rendono più forte per sempre. Comprane uno appena puoi permettertelo.',
-    tutStrength: 'Ogni ripetizione fa salire il tuo <b>livello di forza</b>. I nuovi livelli portano nuovi esercizi – e prima o poi i tuoi muscoli crescono!',
+    tutStrength: 'Ogni ripetizione fa salire il tuo <b>livello di forza</b> e porta nuovi esercizi. I tuoi <b>muscoli</b> crescono con ogni ripetizione e con i tuoi progressi – fino alla fine del gioco!',
     tutPrestige: 'Da 1 Mln di gains in una partita ottieni ⭐ <b>esperienza</b>. Con una <b>rinascita</b> ricominci da capo e ricevi 🏆 <b>trofei</b>. Li spendi entrambi nel Negozio dei trofei e nell’albero delle abilità – così diventi più forte per sempre.',
   },
 

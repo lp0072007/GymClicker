@@ -51,8 +51,10 @@
     synDesc: '{target}: +{pct} % Produktion pro {source}. (ab 15× {target} & 5× {source})',
 
     // Kraft-Level
-    nextGrowth: 'Als Nächstes: Muskeln wachsen',
     nextExercise: 'Als Nächstes: {name}',
+    muscleLabel: 'Muskelmasse',
+    muscleStage: 'Stufe {n} / {m}',
+    muscleTip: 'Wächst mit deinem Fortschritt im Spiel und mit jeder Wiederholung – wer mehr trainiert, wird schneller groß.',
     repsLeft: 'noch {n} Wdh.',
     muscleGrew: 'Deine Muskeln sind gewachsen! (Stufe {n})',
     newExercise: 'Neue Übung: {name}!',
@@ -219,7 +221,7 @@
     tutClick: 'Klick auf deinen Athleten! Jede Wiederholung bringt dir <b>Gains</b> – das ist deine Währung.',
     tutBuilding: 'Stark! Kauf dir jetzt einen <b>Trainingspartner</b>. Gebäude verdienen Gains für dich, auch wenn du nicht klickst.',
     tutUpgrade: '<b>Upgrades</b> machen dich dauerhaft stärker. Kauf eines, sobald du es dir leisten kannst.',
-    tutStrength: 'Mit jeder Wiederholung steigt dein <b>Kraft-Level</b>. Neue Level bringen neue Übungen – und irgendwann wachsen deine Muskeln!',
+    tutStrength: 'Mit jeder Wiederholung steigt dein <b>Kraft-Level</b> und bringt neue Übungen. Deine <b>Muskeln</b> wachsen mit jeder Wiederholung und mit deinem Fortschritt – bis zum Ende des Spiels!',
     tutPrestige: 'Ab 1 Mio. Gains in einer Runde gibt es ⭐ <b>Erfahrung</b>. Mit einer <b>Wiedergeburt</b> fängst du neu an und bekommst 🏆 <b>Trophäen</b>. Beides gibst du im Trophäen-Shop und im Skill-Tree aus – das macht dich dauerhaft stärker.',
   },
 

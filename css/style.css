@@ -261,6 +261,9 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .strength-head, .strength-foot { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
 .strength-head { margin-bottom: 6px; }
 #clickPowerInfo { text-align: center; margin-top: 4px; }
+.muscle-row { margin-top: 8px; cursor: help; }
+.muscle-row .strength-head { margin-bottom: 2px; }
+.bar.thin { height: 5px; margin: 3px 0; }
 
 .bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin: 6px 0; }
 .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }

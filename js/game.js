@@ -27,8 +27,7 @@ function legMode() {
 
 // --- Kraft-Level (Athlet wird mit allen Klicks sehr langsam stärker) -------
 // Jedes Level schaltet die nächste Übung im Zyklus frei:
-// Level 0 = Curls, 1 = Bankdrücken, 2 = Latzug, 3 = Beinpresse, 4 = Trizeps,
-// 5 = Curls mit mehr Muskeln (nach jedem kompletten Durchgang wachsen die Muskeln), …
+// Level 0 = Curls, 1 = Bankdrücken, 2 = Latzug, 3 = Beinpresse, 4 = Trizeps, 5 = wieder Curls …
 // Skip Leg Day streicht die Beinpresse, Leg Day Lover fügt Kniebeugen hinzu.
 
 const STRENGTH_STEP = 60; // Level L braucht 60 × L² Wiederholungen insgesamt
@@ -39,18 +38,37 @@ function exerciseCycle() {
   return EXERCISE_CYCLE;
 }
 
+// --- Muskelmasse (stufenlos 0 … MAX_MUSCLE) --------------------------------
+// Wächst mit dem Fortschritt im Spiel (alle je verdienten Gains, logarithmisch) UND mit den
+// Wiederholungen (Kraft-Level). Wer mehr klickt, ist unterwegs deutlich größer – ganz ausgewachsen
+// ist man aber erst gegen Ende des Spiels (Balancing per tools/balance-sim.js).
+const MUSCLE_PROGRESS_SHARE = 0.6;                 // Anteil Fortschritt, der Rest kommt von den Wiederholungen
+const MUSCLE_LOG_START = 2, MUSCLE_LOG_END = 24;   // 100 Gains … 10^24 Gains (ungefähr das Spielende)
+const MUSCLE_LEVEL_END = 90;                       // ab diesem Kraft-Level ist der Wiederholungs-Anteil voll
+
+const clamp01 = v => Math.min(1, Math.max(0, v));
+
+function muscleMass(exactLevel) {
+  const gainsLog = Math.log10(Math.max(1, state.allTimeEarned));
+  const progress = clamp01((gainsLog - MUSCLE_LOG_START) / (MUSCLE_LOG_END - MUSCLE_LOG_START));
+  const reps = clamp01(exactLevel * (hasSkill('legs_skip') ? 1.25 : 1) / MUSCLE_LEVEL_END); // Skip Leg Day: wächst schneller
+  return MAX_MUSCLE * (MUSCLE_PROGRESS_SHARE * progress + (1 - MUSCLE_PROGRESS_SHARE) * reps);
+}
+
 function strengthInfo(points) {
-  const level = Math.floor(Math.sqrt(points / STRENGTH_STEP));
+  const exactLevel = Math.sqrt(points / STRENGTH_STEP);
+  const level = Math.floor(exactLevel);
   const cur = STRENGTH_STEP * level * level;
   const next = STRENGTH_STEP * (level + 1) * (level + 1);
   const cycle = exerciseCycle();
   const n = cycle.length;
+  const mass = muscleMass(exactLevel);
   return {
     level,
     exercise: cycle[level % n],
     nextExercise: cycle[(level + 1) % n],
-    nextIsGrowth: (level + 1) % n === 0, // nach dem nächsten Level wachsen die Muskeln
-    muscle: Math.floor(level / n),
+    mass,                                        // stufenlos – bestimmt, wie der Athlet aussieht
+    muscle: Math.floor(mass + 1e-9),             // ganze Muskelstufe (für Meldungen & Erfolge)
     progress: (points - cur) / (next - cur),
     clicksToNext: Math.ceil((next - points) / strengthPerClick()),
   };
