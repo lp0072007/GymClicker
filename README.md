@@ -29,6 +29,7 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **🔊 8-Bit-Sounds**: direkt im Browser erzeugt, oben ein-/ausschaltbar
 - **👋 Anderer Tab / offline**: Das Gym trainiert im Hintergrund weiter. Kommst du nach über einer Minute zurück, siehst du, was in der Zwischenzeit verdient wurde (ab 10 Minuten als eigenes Fenster). Bei geschlossenem Tab gibt es Offline-Gains
 - **🕕 Lebendiges Gym**: Die Uhr im Gym zeigt die echte Uhrzeit. Um 18 Uhr ist es am vollsten, nachts fast leer, vormittags trainieren eher Ältere
+- **🏗️ Das Gym wächst mit**: Am Rundenanfang stehen nur ein paar Kettlebells herum. Jede gekaufte Gebäudeart bringt ein Gerät mit (Laufband, Boxsack, Hantelbank, Ergometer, Ringlicht, Hantelregal, Shake-Theke, Squat Rack, Beinpresse), spätere Gebäude stehen als Ausstellungsstücke auf Sockeln an der Wand. Je weiter ausgebaut, desto mehr Leute trainieren. Jede Ansicht hat eigene Extras (Reifen im Keller, Surfbrett am Strand, Podest in der Arena, schwebende Hantel in der Raumstation)
 
 ## Starten
 Kein Build nötig – nur HTML, CSS und JavaScript.

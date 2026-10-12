@@ -1,7 +1,11 @@
 // Pixel-Gym im Hintergrund: statische Kulisse + kleine Endlos-Animationen
 // (Leute laufen hinten vorbei, einer joggt am Laufband, einer macht Curls …).
-// 80 Pixel hoch, die Breite passt sich der Bühne an. Der Athlet (80×80) steht immer in der Mitte;
-// je breiter die Bühne, desto mehr Geräte und Leute kommen links und rechts dazu.
+// 80 Pixel hoch, die Breite passt sich der Bühne an. Der Athlet (80×80) steht immer in der Mitte.
+//
+// Das Gym wächst mit der Runde: Am Anfang stehen nur ein paar Kettlebells herum, jede gekaufte
+// Gebäudeart bringt ein Gerät (EQUIPMENT) oder ein Ausstellungsstück auf einem Sockel (DECOR) mit,
+// und je weiter ausgebaut, desto mehr Leute trainieren. Was nicht neben den Athleten passt, fehlt
+// auf schmalen Bildschirmen – je breiter die Bühne, desto mehr sieht man.
 
 const BG_H = 80;
 const BG_MIN_W = 120;
@@ -177,6 +181,10 @@ const THEME_BACKS = {
       drawPixelText(s, 'GYM', 7, 10, '#ffffff');
     });
     // Kreidetafel mit Strichliste
+    // Alter Traktorreifen an der Wand und eine Kette von der Decke
+    s.part(() => { s.disc(cx + 50, 44, 6, '#1a1a1c'); s.disc(cx + 50, 44, 3, null); });
+    for (let y = 5; y < 30; y += 2) s.rect(cx - 52, y, 1, 1, '#6b737e');
+    s.part(() => s.disc(cx - 52, 32, 2.5, '#454b55'));
     s.part(() => {
       s.rect(W - 22, 9, 16, 14, '#1f3a2a');
       for (let i = 0; i < 4; i++) s.rect(W - 19 + i * 2, 12, 1, 5, '#e6e6e6');
@@ -215,6 +223,10 @@ const THEME_BACKS = {
     });
     const c = L.clock;
     s.part(() => s.rect(c.x - 1, c.y + c.r, 2, 46 - c.y - c.r, '#8a5a2b')); // Uhr auf einem Pfahl
+    // Surfbrett im Sand und ein Handtuch
+    s.part(() => { s.limb(cx + 52, 49, cx + 56, 26, 2.6, 2, night ? '#8a4a20' : '#ff7a1a'); });
+    s.line(cx + 53, 46, cx + 56, 29, night ? '#2a4a80' : '#2f6fed');
+    s.part(() => { for (let i = 0; i < 4; i++) s.rect(cx - 70 + i * 4, 50, 4, 3, i % 2 ? '#ffffff' : (night ? '#7a2a3a' : '#e84a6a')); });
   },
 
   // Profi-Arena: Tribüne voller Zuschauer, Scheinwerfer, Anzeigetafel und Holzboden
@@ -247,6 +259,13 @@ const THEME_BACKS = {
     }
     s.rect(cx - 38, 58, 76, 22, '#3a3f49');
     s.rect(cx - 38, 58, 76, 1, '#ffd34d');
+    // Siegerpodest 2 – 1 – 3 hinter der Bühne
+    s.part(() => {
+      s.rect(cx + 42, 44, 8, 7, '#c0c0c0');
+      s.rect(cx + 50, 40, 8, 11, '#ffd34d');
+      s.rect(cx + 58, 46, 8, 5, '#cd7f32');
+    });
+    s.set(cx + 45, 47, '#30353d'); s.set(cx + 53, 43, '#30353d'); s.set(cx + 61, 48, '#30353d');
   },
 
   // Raumstation: Metallwände, Fenster mit Erde und Sternen, Gitterboden
@@ -281,6 +300,8 @@ const THEME_BACKS = {
       s.rect(4, 8, 19, 9, '#1f6f8b');
       drawPixelText(s, 'GYM', 7, 10, '#7fe8ff');
     });
+    // Sauerstoff-Flaschen an der Wand
+    for (const ox of [cx + 44, cx + 50]) s.part(() => { s.rect(ox, 30, 4, 16, '#d9dde3'); s.rect(ox + 1, 28, 2, 2, '#9aa1ab'); s.rect(ox, 36, 4, 2, '#d83a3a'); });
   },
 };
 
@@ -367,22 +388,45 @@ function drawTreadmill(s, ox) {
   s.set(ox + 18, 41, GYM.screen);
 }
 
-function drawKettlebell(s, x, y, r) {
+// Hantelbank mit Ablage und Langhantel (Seitenansicht)
+function drawBenchStation(s, x) {
   s.part(() => {
-    s.disc(x, y, r, GYM.metalDark);
-    s.rect(x - 2, y - r - 1.5, 5, 1, GYM.metalDark);
-    s.set(x - 2, y - r - 0.5, GYM.metalDark);
-    s.set(x + 2, y - r - 0.5, GYM.metalDark);
+    s.rect(x + 1, 44, 2, 17, GYM.metal);           // Ablage-Ständer
+    s.rect(x + 3, 46, 2, 1, GYM.metal);
+    s.rect(x + 3, 55, 15, 2, '#8a2b2b');           // Polster
+    s.rect(x + 5, 57, 2, 4, GYM.metal);
+    s.rect(x + 15, 57, 2, 4, GYM.metal);
+  });
+  s.part(() => { s.disc(x + 4, 45, 3.2, '#202329'); s.disc(x + 4, 45, 1, '#9aa1ab'); }); // Stange mit Scheibe
+}
+
+// Squat Rack von vorne mit eingehängter Langhantel
+function drawSquatRack(s, x) {
+  s.part(() => {
+    s.rect(x + 2, 34, 2, 27, GYM.metal);
+    s.rect(x + 14, 34, 2, 27, GYM.metal);
+    s.rect(x + 2, 34, 14, 2, GYM.metal);
+    s.rect(x + 1, 60, 17, 1, GYM.metal);
+  });
+  s.part(() => {
+    s.rect(x - 1, 43, 20, 1, '#b4bcc7');                                   // Stange
+    s.rect(x - 2, 39, 2, 9, '#2f6fed'); s.rect(x + 18, 39, 2, 9, '#2f6fed'); // Scheiben
   });
 }
 
-// Vorne: Laufband, Hantelregal, Kleinkram auf dem Boden
-function buildGymFront(L) {
-  const { W, cx } = L;
-  const s = new PixelSprite(W, BG_H);
-  drawTreadmill(s, 0);
+// Beinpresse (schräg, mit Scheibe auf dem Schlitten)
+function drawLegPressMachine(s, x) {
+  s.part(() => {
+    s.rect(x, 59, 20, 2, GYM.metal);
+    s.limb(x + 6, 59, x + 18, 41, 1, 1, GYM.metalDark);
+    s.limb(x + 2, 58, x + 1, 49, 1.4, 1.4, '#8a2b2b'); // Rückenlehne
+    s.rect(x + 2, 55, 6, 2, '#8a2b2b');               // Sitz
+  });
+  s.part(() => { s.disc(x + 15, 45, 3, '#d83a3a'); s.disc(x + 15, 45, 1, '#9aa1ab'); });
+}
 
-  const rx = W - 25;
+// Hantelregal mit bunten Kurzhanteln
+function drawDumbbellRack(s, rx) {
   s.part(() => {
     s.rect(rx, 44, 2, 17, GYM.metal);
     s.rect(rx + 21, 44, 2, 17, GYM.metal);
@@ -400,38 +444,145 @@ function buildGymFront(L) {
       });
     }
   }
+}
 
+// Boxsack an einem Gestell (hängt so tief, dass der Boxer daneben ihn mit den Handschuhen trifft)
+function drawBoxingBag(s, x) {
+  s.part(() => {
+    s.rect(x + 3, 30, 2, 31, GYM.metal);
+    s.rect(x + 3, 30, 9, 2, GYM.metal);
+    s.rect(x, 60, 8, 2, GYM.metal);
+  });
+  s.line(x + 10, 32, x + 10, 39, GYM.metalDark);
+  s.part(() => {
+    s.rect(x + 7, 41, 7, 15, '#8a2b2b');
+    s.rect(x + 8, 40, 5, 1, '#222222');
+    s.rect(x + 7, 45, 7, 1, '#d9d2c0');
+    s.rect(x + 7, 52, 7, 1, '#d9d2c0');
+  });
+}
+
+// Shake-Theke mit Wasserspender und zwei Shakern
+function drawShakeBar(s, x) {
+  s.part(() => {
+    s.rect(x, 52, 9, 9, '#8a5a2b');
+    s.rect(x, 52, 9, 1, '#b07a3f');
+  });
+  s.part(() => { s.rect(x + 1, 47, 3, 5, '#4aa3df'); s.rect(x + 5, 48, 3, 4, '#e0603a'); });
+  s.part(() => {
+    s.rect(x + 10, 49, 6, 12, '#d9dde3');
+    s.rect(x + 11, 42, 4, 7, '#4aa3df');
+    s.rect(x + 10, 49, 6, 1, '#9aa1ab');
+  });
+  s.set(x + 12, 53, '#d83a3a');
+}
+
+// Ergometer (Fahrrad) von der Seite
+function drawBike(s, x) {
+  s.part(() => {
+    s.disc(x + 9, 57, 3, GYM.metalDark);
+    s.rect(x + 1, 59, 11, 2, GYM.metal);
+    s.limb(x + 3, 59, x + 4, 50, 0.8, 0.8, GYM.metal);   // Sattelstütze
+    s.rect(x + 2, 49, 5, 1, '#202329');                  // Sattel
+    s.limb(x + 9, 57, x + 10, 47, 0.8, 0.8, GYM.metal);  // Lenker
+    s.rect(x + 9, 46, 3, 1, '#202329');
+  });
+  s.set(x + 10, 49, GYM.screen);
+}
+
+// Ringlicht mit Handy auf einem Stativ – hier wird für Social Media gefilmt
+function drawRingLight(s, x) {
+  s.part(() => {
+    s.rect(x + 4, 47, 1, 13, GYM.metalDark);
+    s.limb(x + 4, 59, x + 1, 61, 0.6, 0.6, GYM.metalDark);
+    s.limb(x + 4, 59, x + 8, 61, 0.6, 0.6, GYM.metalDark);
+  });
+  s.part(() => { s.disc(x + 4, 42, 4.5, '#fff6d8'); s.disc(x + 4, 42, 2.8, null); }, '#5a5a50');
+  s.part(() => s.rect(x + 3, 41, 3, 4, '#202329'));
+}
+
+// Welches Gebäude welches Gerät mitbringt. side 'L': x = Abstand vom linken Rand,
+// side 'R': x = Abstand vom rechten Rand bis zur linken Kante des Geräts. Von außen nach innen.
+const EQUIPMENT = [
+  { id: 'studio',     side: 'L', x: 0,  w: 24, draw: drawTreadmill },
+  { id: 'trainer',    side: 'L', x: 26, w: 22, draw: drawBoxingBag },   // inkl. Platz für den Boxer
+  { id: 'bench',      side: 'L', x: 50, w: 18, draw: drawBenchStation },
+  { id: 'chain',      side: 'L', x: 70, w: 13, draw: drawBike },
+  { id: 'influencer', side: 'L', x: 85, w: 10, draw: drawRingLight },
+  { id: 'homegym',    side: 'R', x: 25, w: 23, draw: drawDumbbellRack },
+  { id: 'shaker',     side: 'R', x: 43, w: 16, draw: drawShakeBar },
+  { id: 'squat',      side: 'R', x: 64, w: 20, draw: drawSquatRack },
+  { id: 'legstation', side: 'R', x: 86, w: 20, draw: drawLegPressMachine },
+];
+
+// Spätere Gebäude stehen als Ausstellungsstück (ihr Pixel-Sprite) auf einem Sockel an der Rückwand
+const DECOR = ['lab', 'olympia', 'genlab', 'space', 'multiverse', 'timegym', 'godgym', 'blackhole',
+  'bigbang', 'simulation', 'quantum', 'galaxy', 'dimension', 'infinity'];
+
+// Gebäudearten, die man in dieser Runde besitzt (gesperrte Bein-Gebäude zählen nicht)
+function ownedBuildingIds() {
+  return BUILDINGS.filter(b => state.buildings[b.id] > 0 && !isLegLocked(b)).map(b => b.id);
+}
+
+const equipmentX = (e, L) => (e.side === 'L' ? e.x : L.W - e.x);
+// Passt das Gerät neben den Athleten (Mitte bleibt frei)?
+const fitsBeside = (L, x, w) => x >= 0 && x + w <= L.W && (x + w <= L.cx - 36 || x >= L.cx + 36);
+
+function visibleEquipment(L, owned) {
+  return EQUIPMENT.filter(e => owned.includes(e.id) && fitsBeside(L, equipmentX(e, L), e.w));
+}
+
+// Sockel-Plätze links und rechts an der Rückwand, abwechselnd von außen nach innen
+function decorSlots(L) {
+  const left = [], right = [];
+  for (let x = 6; x + 14 <= L.cx - 42; x += 17) left.push(x);
+  for (let x = L.W - 20; x >= L.cx + 42; x -= 17) right.push(x);
+  const slots = [];
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    if (i < left.length) slots.push(left[i]);
+    if (i < right.length) slots.push(right[i]);
+  }
+  return slots;
+}
+
+// Ausstellungsstücke: wenn nicht alle passen, die neuesten (die beeindruckendsten)
+function buildGymDecor(L, owned) {
+  const items = DECOR.filter(id => owned.includes(id));
+  const slots = decorSlots(L);
+  const shown = items.slice(Math.max(0, items.length - slots.length));
+  const s = new PixelSprite(L.W, BG_H);
+  shown.forEach((id, i) => s.part(() => { s.rect(slots[i], 47, 14, 4, '#5a606b'); s.rect(slots[i], 47, 14, 1, '#7a818c'); }));
+  const c = spriteToCanvas(s);
+  const ctx = c.getContext('2d');
+  shown.forEach((id, i) => ctx.drawImage(buildingSprite(id, 0), slots[i], 29));
+  // Hintere Reihe etwas abdunkeln, damit die Geräte vorne wichtiger wirken (nur dort, wo schon etwas ist)
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = 'rgba(12, 14, 20, 0.38)';
+  ctx.fillRect(0, 0, L.W, BG_H);
+  ctx.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+function drawKettlebell(s, x, y, r) {
+  s.part(() => {
+    s.disc(x, y, r, GYM.metalDark);
+    s.rect(x - 2, y - r - 1.5, 5, 1, GYM.metalDark);
+    s.set(x - 2, y - r - 0.5, GYM.metalDark);
+    s.set(x + 2, y - r - 0.5, GYM.metalDark);
+  });
+}
+
+// Vorne: ein paar Kettlebells und eine Flasche (immer) + die Geräte der gekauften Gebäude
+function buildGymFront(L, owned = []) {
+  const { cx } = L;
+  const s = new PixelSprite(L.W, BG_H);
+  for (const e of visibleEquipment(L, owned)) e.draw(s, equipmentX(e, L));
   drawKettlebell(s, cx - 33, 74, 2.5);
   drawKettlebell(s, cx + 34, 73, 3);
   s.part(() => {
     s.rect(cx + 28, 64, 3, 6, '#4aa3df');
     s.rect(cx + 28, 63, 3, 1, '#dddddd');
   });
-
-  if (L.wide) {
-    // Boxsack an einem Gestell (passt so in jeden Hintergrund, auch an den Strand)
-    // (hängt so tief, dass der Boxer daneben ihn mit den Handschuhen trifft)
-    s.part(() => {
-      s.rect(29, 30, 2, 31, GYM.metal);
-      s.rect(29, 30, 9, 2, GYM.metal);
-      s.rect(26, 60, 8, 2, GYM.metal);
-    });
-    s.line(36, 32, 36, 39, GYM.metalDark);
-    s.part(() => {
-      s.rect(33, 41, 7, 15, '#8a2b2b');
-      s.rect(34, 40, 5, 1, '#222222');
-      s.rect(33, 45, 7, 1, '#d9d2c0');
-      s.rect(33, 52, 7, 1, '#d9d2c0');
-    });
-    // Wasserspender
-    s.part(() => {
-      s.rect(W - 41, 49, 7, 11, '#d9dde3');
-      s.rect(W - 40, 42, 5, 7, '#4aa3df');
-      s.rect(W - 41, 49, 7, 1, '#9aa1ab');
-    });
-    s.set(W - 38, 53, '#d83a3a');
-  }
-  if (L.xwide) drawTreadmill(s, 50);
   return spriteToCanvas(s);
 }
 
@@ -492,9 +643,20 @@ function drawGymFrame(ctx, tick) {
     GYM_LAYERS.back = buildGymBack(GYM_LAYERS.L, theme, night);
     GYM_LAYERS.key = key;
   }
-  const { L, back, front } = GYM_LAYERS;
-  const { W } = L;
-  const crowd = CROWD_BY_HOUR[time.h];
+  // Neue Gebäudeart gekauft (oder neue Runde) → Geräte und Ausstellungsstücke neu bauen
+  const owned = ownedBuildingIds();
+  const ownedKey = owned.join(',');
+  if (GYM_LAYERS.ownedKey !== ownedKey) {
+    GYM_LAYERS.front = buildGymFront(GYM_LAYERS.L, owned);
+    GYM_LAYERS.decor = buildGymDecor(GYM_LAYERS.L, owned);
+    GYM_LAYERS.ownedKey = ownedKey;
+  }
+  const { L, back, front, decor } = GYM_LAYERS;
+  const { W, cx } = L;
+  const has = id => owned.includes(id);
+  const shows = id => visibleEquipment(L, owned).some(e => e.id === id);
+  // Wie voll ist es? Uhrzeit × Ausbau – ein kleines Gym ist auch um 18 Uhr eher ruhig
+  const crowd = CROWD_BY_HOUR[time.h] * (0.3 + 0.7 * Math.min(1, owned.length / 10));
   const seniors = time.h >= SENIOR_HOURS[0] && time.h < SENIOR_HOURS[1];
   // Vormittags sind die meisten älter (jede dritte Person bleibt jung)
   let n = 0;
@@ -504,6 +666,14 @@ function drawGymFrame(ctx, tick) {
   ctx.clearRect(0, 0, W, BG_H);
   ctx.drawImage(back, 0, 0);
   drawClockHands(ctx, L.clock, time);
+  ctx.drawImage(decor, 0, 0);
+
+  // Raumstation: eine Hantel schwebt schwerelos durchs Bild
+  if (theme === 'station') {
+    const fx = cx - 54 + Math.round(Math.sin(tick / 9) * 4), fy = 24 + Math.round(Math.sin(tick / 6) * 2);
+    ctx.fillStyle = '#b4bcc7'; ctx.fillRect(fx, fy + 1, 6, 1);
+    ctx.fillStyle = '#202329'; ctx.fillRect(fx - 1, fy, 2, 3); ctx.fillRect(fx + 5, fy, 2, 3);
+  }
 
   // Im klassischen Studio brennt nachts nur noch eine Lampe, tagsüber flackert ab und zu eine
   if (theme === 'classic') {
@@ -526,33 +696,34 @@ function drawGymFrame(ctx, tick) {
 
   ctx.drawImage(front, 0, 0);
 
-  // Laufbänder: Band läuft immer, Läufer nur wenn jemand da ist (Ältere gehen gemütlich)
-  const treadmills = [[0, 'runner', 0.02]];
-  if (L.xwide) treadmills.push([50, 'runner2', 0.45]);
-  treadmills.forEach(([ox, key, need], i) => {
+  // Laufband (Fitnessstudio): Band läuft immer, Läufer nur wenn jemand da ist (Ältere gehen gemütlich)
+  if (shows('studio')) {
     ctx.fillStyle = GYM.beltStripe;
-    for (let k = 0; k < 5; k++) ctx.fillRect(ox + 3 + (((k * 4 - tick) % 20) + 20) % 20, 55, 2, 1);
-    if (crowd < need) return;
-    const c = person(key);
-    const t = isSenior(c) ? tick >> 1 : tick + i;
-    miniPerson(ctx, ox + 11, 55 - (isSenior(c) ? 0 : t % 2), c, { step: t, armL: t % 2, armR: 1 - t % 2 });
-  });
-
-  // Curls vor dem Hantelregal, Arme abwechselnd
-  if (crowd >= 0.25) {
+    for (let k = 0; k < 5; k++) ctx.fillRect(3 + (((k * 4 - tick) % 20) + 20) % 20, 55, 2, 1);
+    if (crowd >= 0.02) {
+      const c = person('runner');
+      const t = isSenior(c) ? tick >> 1 : tick;
+      miniPerson(ctx, 11, 55 - (isSenior(c) ? 0 : t % 2), c, { step: t, armL: t % 2, armR: 1 - t % 2 });
+    }
+  }
+  // Curls vor dem Hantelregal (Home Gym), Arme abwechselnd
+  if (shows('homegym') && crowd >= 0.15) {
     const up = Math.floor(tick / 4) % 2;
     miniPerson(ctx, W - 14, 66, person('curler'), { armL: up ? 0 : 3, armR: up ? 3 : 0, dumbbells: true });
   }
-  // Boxer schlägt auf den Sack
-  if (L.wide && crowd >= 0.5) {
+  // Boxer am Boxsack (Personal Trainer)
+  if (shows('trainer') && crowd >= 0.3) {
     miniPerson(ctx, 46, 60, PEOPLE.boxer, { punch: tick % 4 < 2, armR: 1, gloves: '#d83a3a', step: 0 });
   }
-  // Kettlebell-Swings
-  if (L.xwide && crowd >= 0.7) {
-    const x = W - 58, high = Math.floor(tick / 3) % 2;
-    miniPerson(ctx, x, 64, PEOPLE.swinger, { armL: high ? 2 : 0, armR: high ? 2 : 0 });
-    ctx.fillStyle = GYM.metalDark;
-    ctx.fillRect(x - 1, high ? 64 - 13 : 64 - 6, 3, 3);
+  // Auf dem Ergometer wird gestrampelt (Gym-Kette)
+  if (shows('chain') && crowd >= 0.35) {
+    const legs = Math.floor(tick / 2) % 2;
+    miniPerson(ctx, 74, 54, person('runner2'), { step: legs, armL: 1, armR: 1 });
+  }
+  // Vor dem Ringlicht posiert jemand für die Kamera (Influencer)
+  if (shows('influencer') && crowd >= 0.45) {
+    const flex = Math.floor(tick / 6) % 2;
+    miniPerson(ctx, 92, 62, person('swinger'), { armL: flex ? 3 : 1, armR: flex ? 3 : 1 });
   }
 
   // Hintergrund abdunkeln, damit der Athlet vorne heraussticht – nachts stärker
@@ -577,7 +748,7 @@ function startGymBackground(canvas, stage) {
     if (W % 2) W++; // gerade Breite → Athlet sitzt genau auf dem Pixelraster
     if (GYM_LAYERS && GYM_LAYERS.L.W === W && GYM_LAYERS.scale === scale) return;
     const L = gymLayout(W);
-    GYM_LAYERS = { L, scale, key: null, back: null, front: buildGymFront(L) }; // back baut drawGymFrame passend zum Thema
+    GYM_LAYERS = { L, scale, key: null, back: null, ownedKey: null, front: null, decor: null }; // baut drawGymFrame passend zu Thema und Ausbau
     canvas.width = W;
     canvas.height = BG_H;
     canvas.style.width = W * scale + 'px';
@@ -588,11 +759,9 @@ function startGymBackground(canvas, stage) {
   if (window.ResizeObserver) new ResizeObserver(layout).observe(stage);
   else window.addEventListener('resize', layout);
 
-  // Wer im System "weniger Bewegung" eingestellt hat, bekommt ein Standbild
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
+  // Bei „weniger Animationen“ (Einstellung) nur noch ein Bild pro Sekunde – neue Geräte erscheinen trotzdem
   const loop = now => {
-    if (now - last >= BG_FRAME_MS) {
+    if (now - last >= (Settings.reducedMotion ? 1000 : BG_FRAME_MS)) {
       last = now;
       tick++;
       drawGymFrame(ctx, tick);
@@ -606,5 +775,6 @@ function startGymBackground(canvas, stage) {
 function refreshGymBackground() {
   if (!GYM_LAYERS) return;
   GYM_LAYERS.key = null;
+  GYM_LAYERS.ownedKey = null;
   drawGymFrame(document.getElementById('gymBg').getContext('2d'), 0);
 }
