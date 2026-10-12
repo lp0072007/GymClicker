@@ -116,7 +116,7 @@ for (const lang of LANGS) {
 }
 
 // Werden alle ui-Texte im Code auch benutzt? (findet Tippfehler bei t('…'))
-const code = ['js/ui.js', 'js/game.js', 'js/main.js', 'js/state.js', 'js/data.js', 'js/i18n.js', 'index.html']
+const code = ['js/ui.js', 'js/minigames.js', 'js/game.js', 'js/main.js', 'js/state.js', 'js/data.js', 'js/i18n.js', 'index.html']
   .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')).join('\n'); // ohne Kommentarzeilen
 const used = new Set([
   ...[...code.matchAll(/\bt\('(\w+)'/g)].map(m => m[1]),

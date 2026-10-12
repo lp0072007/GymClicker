@@ -8,6 +8,7 @@ const runtime = {
   buff: null, goldenIn: 0, golden: null,                 // goldener Proteinriegel → Pump (Gains/s)
   clickBuff: null, preworkoutIn: 0, preworkout: null,    // fliegende Pre-Workout-Dose → Klick-Boost
   comp: null, compResult: null,                          // Wettkampf
+  event: null,                                           // Mini-Event (Rhythmus-Satz / Max-Versuch)
   achTimer: 0, lastClickAt: 0, clickTimes: [],
 };
 
@@ -342,6 +343,7 @@ function startRebirth() {
   runtime.buff = null;
   runtime.clickBuff = null;
   runtime.comp = null;
+  runtime.event = null;
 
   state.rebirthPending = true;
   recalc();
@@ -543,7 +545,7 @@ function tickCompetition(dt) {
   if (!c) {
     if (state.allTimeEarned < COMP_UNLOCK) return;
     state.competitionTimer -= dt;
-    if (state.competitionTimer <= 0) offerCompetition();
+    if (state.competitionTimer <= 0 && !runtime.event) offerCompetition(); // läuft gerade ein Mini-Event → danach
     return;
   }
   c.timeLeft -= dt;
@@ -630,6 +632,49 @@ function opponentReps(c) {
   return Math.min(c.required, Math.floor(c.required * (1 - Math.max(0, c.timeLeft) / c.duration)));
 }
 
+// --- Mini-Events: Rhythmus-Satz und Max-Versuch ------------------------------
+// Alle 5–9 Minuten wird abwechselnd eins angeboten (nie gleichzeitig mit einem Wettkampf).
+// Man kann mitmachen oder absagen; gespielt wird in js/minigames.js.
+const EVENT_OFFER_TIME = 30;
+const randomEventDelay = () => 300 + Math.random() * 240;
+const eventName = type => t(type === 'rhythm' ? 'evRhythmTitle' : 'evMaxTitle');
+const eventIcon = type => (type === 'rhythm' ? ['clock'] : ['dumbbell']);
+
+function tickEvents(dt) {
+  const e = runtime.event;
+  if (!e) {
+    if (state.runClicks < 50 || runtime.comp) return;
+    state.eventTimer -= dt;
+    if (state.eventTimer <= 0) offerEvent();
+    return;
+  }
+  if (e.phase !== 'offer') return;
+  e.timeLeft -= dt;
+  if (e.timeLeft <= 0) {
+    finishEvent();
+    notify(t('evMissed', { name: eventName(e.type) }));
+  }
+}
+
+function offerEvent() {
+  state.lastEventType = state.lastEventType === 'rhythm' ? 'max' : 'rhythm';
+  runtime.event = { type: state.lastEventType, phase: 'offer', timeLeft: EVENT_OFFER_TIME };
+  notify(t('evNew', { name: eventName(runtime.event.type) }), 'gold', eventIcon(runtime.event.type));
+  Sound.compOffer();
+}
+
+function declineEvent() {
+  const e = runtime.event;
+  if (!e || e.phase !== 'offer') return;
+  finishEvent();
+  notify(t('evDeclined', { name: eventName(e.type) }));
+}
+
+function finishEvent() {
+  runtime.event = null;
+  state.eventTimer = randomEventDelay();
+}
+
 // --- Erfolge --------------------------------------------------------------
 
 function checkAchievements() {
@@ -667,6 +712,7 @@ function tick(dt) {
   checkXpMilestones();
   tickGolden(dt);
   tickCompetition(dt);
+  tickEvents(dt);
   runtime.achTimer -= dt;
   if (runtime.achTimer <= 0) {
     runtime.achTimer = 1;

@@ -314,6 +314,28 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .competition p { margin: 8px 0; }
 .competition .btn { margin-bottom: 6px; }
 .comp-actions { display: flex; justify-content: center; gap: 8px; }
+.event-box { border-color: #4aa3df; animation: none; }
+.event-box.active { pointer-events: none; }
+
+/* Rhythmus-Satz: Balken mit Raster, Schlägen, Abspielkopf und den eigenen Klicks */
+.rh-bar { position: relative; height: 28px; margin: 10px 6px 6px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; }
+.rh-tick { position: absolute; top: 4px; bottom: 4px; width: 1px; background: #3a4150; }
+.rh-beat { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #4a5566; border: 2px solid #8fa3b8; transition: transform .1s; }
+.rh-beat.on { background: #ffd34d; border-color: #fff1a0; transform: scale(1.35); }
+.rh-beat.hit { border-color: #4cd18a; }
+.rh-head { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ff7a1a; box-shadow: 0 0 6px #ff7a1a; }
+.rh-head.idle { opacity: .35; }
+.rh-tap { position: absolute; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 1px; }
+.rh-tap.perfect { background: #ffd34d; }
+.rh-tap.good { background: #4cd18a; }
+.rh-tap.miss { background: #ff5d5d; }
+
+/* Max-Versuch: Balken mit grünem Feld und pendelndem Zeiger */
+.mx-bar { position: relative; height: 22px; margin: 10px 6px 8px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; overflow: hidden; }
+.mx-zone { position: absolute; top: 0; bottom: 0; background: rgba(76, 209, 138, .55); border-left: 2px solid #4cd18a; border-right: 2px solid #4cd18a; }
+.mx-needle { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: #ffffff; box-shadow: 0 0 6px #ffffff; }
+.mx-hit { color: #4cd18a !important; font-weight: 700; }
+.mx-miss { color: #ff8a8a !important; font-weight: 700; }
 .comp-countdown { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 1; color: #ffd34d; animation: popIn .3s; }
 
 /* Meldungsverlauf */

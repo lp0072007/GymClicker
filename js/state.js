@@ -40,6 +40,10 @@ function defaultState() {
     competitionsWon: 0,
     competitionsLost: 0,
     competitionTimer: 20 * 60,
+    eventTimer: 4 * 60,      // bis zum nächsten Mini-Event (Rhythmus-Satz / Max-Versuch)
+    lastEventType: 'max',    // abwechselnd – das erste Event ist ein Rhythmus-Satz
+    rhythmClean: 0,          // Rhythmus-Sätze ganz ohne Fehler
+    maxRecords: 0,           // Max-Versuche mit allen drei Versuchen geschafft
     buyAmount: 1,
     createdAt: Date.now(),
     lastSave: Date.now(),

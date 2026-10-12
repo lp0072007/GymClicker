@@ -68,6 +68,10 @@ function initUI() {
     if (e.target.closest('[data-comp-decline]')) { declineCompetition(); render(); }
   });
   $('btnLog').addEventListener('click', openLog);
+  $('eventBox').addEventListener('click', e => {
+    if (e.target.closest('[data-ev-join]')) { acceptEvent(); render(); }
+    if (e.target.closest('[data-ev-decline]')) { declineEvent(); render(); }
+  });
   $('achievements').addEventListener('click', e => {
     const el = e.target.closest('[data-ach]');
     if (el) { e.stopPropagation(); openInfoCard(el, () => achievementInfoHTML(ACHIEVEMENTS.find(a => a.id === el.dataset.ach))); }
@@ -120,6 +124,7 @@ function refreshAll() {
 // --- Klicken --------------------------------------------------------------
 
 function onClickerClick(e) {
+  minigameTap(); // Rhythmus-Satz / Max-Versuch: der Klick zählt dort mit (und ist trotzdem eine Wiederholung)
   const amount = doClick();
   Sound.click();
   const clicker = $('clicker');
@@ -258,6 +263,7 @@ function render() {
   renderStrength();
   renderBuff();
   renderCompetition();
+  renderEvent();
   renderPrestige();
   renderAchievements();
   renderGolden();
@@ -511,6 +517,27 @@ function renderCompetition() {
   }
 }
 
+// Angebot eines Mini-Events (das Spielen selbst zeichnet js/minigames.js in dieselbe Box)
+function renderEvent() {
+  const e = runtime.event, el = $('eventBox');
+  if (!e) { el.hidden = true; UI.eventPhase = null; return; }
+  el.hidden = false;
+  el.classList.toggle('active', e.phase === 'play'); // beim Spielen gehen Klicks durch aufs Gym
+  if (e.phase !== 'offer') { UI.eventPhase = e.phase; updateMinigame(); return; }
+  if (UI.eventPhase !== 'offer') {
+    UI.eventPhase = 'offer';
+    el.innerHTML = pix(`
+      <div class="comp-title">${eventName(e.type)}</div>
+      <p>${e.type === 'rhythm' ? t('evRhythmOffer') : t('evMaxOffer')}</p>
+      <div class="comp-actions">
+        <button class="btn btn-gold" data-ev-join>${t('evJoin')}</button>
+        <button class="btn" data-ev-decline>${t('compDecline')}</button>
+      </div>
+      <small class="muted">${t('evCloses', { t: '<span id="evTime"></span>' })}</small>`);
+  }
+  $('evTime').textContent = Math.ceil(e.timeLeft);
+}
+
 function renderPrestige() {
   const gain = prestigeGain();
   const xp = state.xpMilestonesRun;
@@ -699,7 +726,7 @@ function renderTutorial() {
     advanceTutorial();
     step = TUTORIAL[state.tutorialStep];
   }
-  const visible = step && step.show() && $('modal').hidden && !runtime.comp;
+  const visible = step && step.show() && $('modal').hidden && !runtime.comp && !runtime.event;
   if (!visible) {
     el.hidden = true;
     setTutorialTarget(null);
@@ -1174,6 +1201,7 @@ function openSettings() {
     runtime.clickBuff = null;
     runtime.comp = null;
     runtime.compResult = null;
+    runtime.event = null;
     runtime.golden = null;
     runtime.goldenIn = randomGoldenDelay();
     runtime.preworkout = null;

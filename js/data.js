@@ -233,6 +233,8 @@ const ACHIEVEMENTS = [
   { id: 'pre1',       icon: '🔥', px: ['tub'],                  check: s => s.preworkoutClicks >= 1 },
   { id: 'comp1',      icon: '🎤', px: ['mic'],                  check: s => s.competitionsWon >= 1 },
   { id: 'comp5',      icon: '🥇', px: ['medal'],                check: s => s.competitionsWon >= 5 },
+  { id: 'rhythm1',    icon: '🎵', px: ['clock'],                check: s => s.rhythmClean >= 1 },
+  { id: 'max3',       icon: '🏋️', px: ['dumbbell', '#d83a3a'],  check: s => s.maxRecords >= 1 },
   { id: 'str10',      icon: '🦾', px: ['arm', '#ffd34d'],       check: (s, d) => d.strength.level >= 10 },
   { id: 'maxmuscle',  icon: '🏆', px: ['trophy'],               check: (s, d) => d.strength.muscle >= MAX_MUSCLE },
   { id: 'tutorial',   icon: '🎓', px: ['star', '#4cd18a'],      check: s => s.tutorialFinished },

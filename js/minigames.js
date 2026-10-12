@@ -1,0 +1,275 @@
+// Mini-Spiele als Events: Rhythmus-Satz (Takt anhören und nachklicken) und Max-Versuch (Timing-Balken).
+// Angeboten werden sie von game.js (tickEvents), gespielt wird hier – mit echter Zeit (performance.now)
+// und eigenem Bild-Takt, damit sich Treffer genau anfühlen. Klicks gehen dabei ganz normal aufs Gym.
+
+const MG = { raf: null };
+const nowSec = () => performance.now() / 1000;
+
+// Mitmachen (Knopf im Angebot)
+function acceptEvent() {
+  const e = runtime.event;
+  if (!e || e.phase !== 'offer') return;
+  e.phase = 'play';
+  if (e.type === 'rhythm') startRhythm(e);
+  else startMaxAttempt(e);
+  loopMinigame();
+}
+
+// Stand des laufenden Mini-Spiels aus der Uhrzeit berechnen und anzeigen. Läuft per requestAnimationFrame
+// (flüssig) und zusätzlich bei jedem Spiel-Tick – rAF pausiert, wenn das Fenster nicht sichtbar ist.
+function updateMinigame() {
+  const e = runtime.event;
+  if (!e || e.phase !== 'play') return;
+  if (e.rhythm) updateRhythm(e);
+  else if (e.max) updateMax(e);
+}
+
+function loopMinigame() {
+  cancelAnimationFrame(MG.raf);
+  const step = () => {
+    if (!runtime.event || runtime.event.phase !== 'play') return;
+    updateMinigame();
+    MG.raf = requestAnimationFrame(step);
+  };
+  MG.raf = requestAnimationFrame(step);
+}
+
+// Vom Gym-Klick aufgerufen: zählt als Schlag bzw. als Versuch (vorher den aktuellen Stand ausrechnen)
+function minigameTap() {
+  updateMinigame();
+  const e = runtime.event;
+  if (!e || e.phase !== 'play') return;
+  if (e.rhythm) rhythmTap(e);
+  else if (e.max) maxTap(e);
+}
+
+function endMinigame() {
+  cancelAnimationFrame(MG.raf);
+  finishEvent();
+  render();
+}
+
+// --- Rhythmus-Satz -----------------------------------------------------------
+// Ein Muster aus 8 Feldern à 0,5 s (= 4 Sekunden) mit 4–6 Schlägen. Erst hören, dann nachklicken.
+
+const RHYTHM_STEP = 0.5;
+const RHYTHM_SLOTS = 8;
+const RHYTHM_PERFECT = 0.10;   // ± Sekunden für „perfekt“ (Mausklicks haben immer etwas Verzögerung)
+const RHYTHM_GOOD = 0.22;      // ± Sekunden für „gut“
+const RHYTHM_LEAD = 1.0;       // Vorlauf, bevor das Muster startet
+const RHYTHM_GAP = 1.2;        // Pause zwischen Anhören und Nachmachen
+const FLOW_TIME = 20;
+
+function makeRhythmPattern() {
+  const beats = [0];
+  const count = 4 + Math.floor(Math.random() * 3);
+  while (beats.length < count) {
+    const slot = 1 + Math.floor(Math.random() * (RHYTHM_SLOTS - 1));
+    if (!beats.includes(slot)) beats.push(slot);
+  }
+  return beats.sort((a, b) => a - b);
+}
+
+function startRhythm(e) {
+  const len = RHYTHM_SLOTS * RHYTHM_STEP;
+  const listen = nowSec() + RHYTHM_LEAD;
+  e.rhythm = {
+    pattern: makeRhythmPattern(),
+    listen, repeat: listen + len + RHYTHM_GAP, len,
+    taps: [],            // { at, beat (Index oder -1), rating: 'perfect' | 'good' | 'miss' }
+    lastSlot: null, stage: 'listen', resultUntil: 0,
+  };
+  const r = e.rhythm;
+  const ticks = Array.from({ length: RHYTHM_SLOTS }, (_, i) => `<span class="rh-tick" style="left:${i / RHYTHM_SLOTS * 100}%"></span>`).join('');
+  const beats = r.pattern.map((slot, i) => `<span class="rh-beat" data-beat="${i}" style="left:${slot / RHYTHM_SLOTS * 100}%"></span>`).join('');
+  $('eventBox').innerHTML = pix(`
+    <div class="comp-title">${t('evRhythmTitle')}</div>
+    <p id="mgHint">${t('evListen')}</p>
+    <div class="rh-bar">${ticks}${beats}<span id="mgTaps"></span><span class="rh-head" id="mgHead"></span></div>
+    <small id="mgResult" class="muted"></small>`);
+}
+
+function updateRhythm(e) {
+  const r = e.rhythm;
+  const now = nowSec();
+  const head = $('mgHead');
+  const slotLen = RHYTHM_STEP;
+
+  // Ergebnis anzeigen, dann fertig
+  if (r.stage === 'result') {
+    if (now >= r.resultUntil) endMinigame();
+    return;
+  }
+
+  const inListen = now >= r.listen && now < r.listen + r.len;
+  const inRepeat = now >= r.repeat && now < r.repeat + r.len + RHYTHM_GOOD;
+  const start = inRepeat || now >= r.repeat ? r.repeat : r.listen;
+  const pos = Math.min(1, Math.max(0, (now - start) / r.len));
+  head.style.left = (pos * 100) + '%';
+  head.classList.toggle('idle', !inListen && !inRepeat);
+
+  // Metronom auf jedem Feld, beim Anhören zusätzlich ein Ton auf jedem Schlag (Punkte leuchten auf)
+  if (inListen || (inRepeat && now < r.repeat + r.len)) {
+    const slot = Math.floor((now - start) / slotLen);
+    const key = `${inListen ? 'L' : 'R'}${slot}`;
+    if (r.lastSlot !== key) {
+      r.lastSlot = key;
+      const beatIdx = r.pattern.indexOf(slot);
+      if (inListen && beatIdx >= 0) {
+        Sound.tone(880, { dur: 0.12, vol: 0.06 });
+        const dot = document.querySelector(`[data-beat="${beatIdx}"]`);
+        if (dot) { dot.classList.add('on'); setTimeout(() => dot.classList.remove('on'), 220); }
+      } else {
+        Sound.tone(330, { dur: 0.03, vol: 0.02 }); // leises Metronom
+      }
+    }
+  }
+
+  if (now >= r.listen + r.len && r.stage === 'listen') { // auch wenn das Update erst später kommt
+    r.stage = 'gap';
+    $('mgHint').textContent = t('evYourTurn');
+  }
+  if (now >= r.repeat && r.stage === 'gap') r.stage = 'repeat';
+  if (r.stage === 'repeat' && now >= r.repeat + r.len + RHYTHM_GOOD) finishRhythm(e);
+}
+
+function rhythmTap(e) {
+  const r = e.rhythm;
+  if (r.stage !== 'repeat') return;
+  const at = nowSec() - r.repeat;
+  // nächsten noch nicht getroffenen Schlag suchen
+  let best = -1, bestDelta = Infinity;
+  r.pattern.forEach((slot, i) => {
+    if (r.taps.some(tp => tp.beat === i)) return;
+    const d = Math.abs(at - slot * RHYTHM_STEP);
+    if (d < bestDelta) { bestDelta = d; best = i; }
+  });
+  const rating = bestDelta <= RHYTHM_PERFECT ? 'perfect' : bestDelta <= RHYTHM_GOOD ? 'good' : 'miss';
+  const tap = { at, beat: rating === 'miss' ? -1 : best, rating };
+  r.taps.push(tap);
+  const pos = Math.min(1, Math.max(0, at / r.len)) * 100;
+  $('mgTaps').insertAdjacentHTML('beforeend', `<span class="rh-tap ${rating}" style="left:${pos}%"></span>`);
+  if (tap.beat >= 0) document.querySelector(`[data-beat="${best}"]`)?.classList.add('hit');
+}
+
+function finishRhythm(e) {
+  const r = e.rhythm;
+  const perfect = r.taps.filter(tp => tp.rating === 'perfect').length;
+  const good = r.taps.filter(tp => tp.rating === 'good').length;
+  const missed = r.pattern.length - perfect - good;
+  const extra = r.taps.filter(tp => tp.rating === 'miss').length;
+  const accuracy = Math.max(0, (perfect + good * 0.6) / r.pattern.length - extra * 0.15);
+  r.stage = 'result';
+  r.resultUntil = nowSec() + 2.5;
+  $('mgHint').textContent = t('evRhythmResult', { p: perfect, g: good, m: missed + extra });
+  if (missed === 0 && extra === 0) state.rhythmClean++;
+  if (accuracy >= 0.5) {
+    const mult = Math.round(2 + 4 * accuracy);
+    // Ein laufender stärkerer Boost (z. B. Pre-Workout) wird nicht überschrieben
+    if (!runtime.clickBuff || runtime.clickBuff.mult <= mult) {
+      runtime.clickBuff = { name: t('flowName'), mult, timeLeft: FLOW_TIME };
+      recalc();
+    }
+    $('mgResult').textContent = t('flowMsg', { mult, s: FLOW_TIME });
+    notify(t('flowMsg', { mult, s: FLOW_TIME }), 'gold', ['clock']);
+    Sound.golden();
+  } else {
+    $('mgResult').textContent = t('rhythmFail');
+    Sound.lose();
+  }
+}
+
+// --- Max-Versuch ---------------------------------------------------------------
+// Drei Versuche, das Gewicht steigt. Ein Zeiger pendelt über den Balken – Klick im grünen Feld = geschafft.
+// Jeder Versuch: kleineres Feld, schnellerer Zeiger. Daneben = Ende.
+
+const MAX_LIFTS = [
+  { weight: 1.10, zone: 0.24, speed: 0.9 },
+  { weight: 1.25, zone: 0.16, speed: 1.25 },
+  { weight: 1.40, zone: 0.10, speed: 1.6 },
+];
+const MAX_TIMEOUT = 8; // Sekunden pro Versuch, dann zählt es als nicht geschafft
+
+function maxLiftKg(i) {
+  const ex = EXERCISES[D.strength.exercise];
+  return Math.round(ex.kg(D.strength.mass) * MAX_LIFTS[i].weight / 2.5) * 2.5;
+}
+
+// Belohnung je geschafftem Versuch: Gains für 1, 2 bzw. 4 Minuten (plus ein paar Klicks, damit es früh auch zählt)
+const maxLiftReward = i => (D.gpsBase * 60 + D.clickPower * 30) * Math.pow(2, i);
+
+function startMaxAttempt(e) {
+  e.max = { lift: 0, made: 0, gained: 0, stage: 'aim', start: nowSec(), zoneAt: 0, until: 0 };
+  newMaxLift(e);
+}
+
+function newMaxLift(e) {
+  const m = e.max;
+  const lift = MAX_LIFTS[m.lift];
+  m.stage = 'aim';
+  m.start = nowSec();
+  m.zoneAt = lift.zone / 2 + Math.random() * (1 - lift.zone); // Mitte des grünen Felds
+  $('eventBox').innerHTML = pix(`
+    <div class="comp-title">${t('evMaxTitle')}</div>
+    <p>${t('evMaxLift', { n: m.lift + 1, kg: fmtKg(maxLiftKg(m.lift)) })}</p>
+    <div class="mx-bar"><span class="mx-zone" style="left:${(m.zoneAt - lift.zone / 2) * 100}%; width:${lift.zone * 100}%"></span><span class="mx-needle" id="mgNeedle"></span></div>
+    <small id="mgResult" class="muted">${t('evMaxHint')}</small>`);
+}
+
+// Zeiger pendelt gleichmäßig hin und her (0 … 1)
+function maxNeedle(e) {
+  const lift = MAX_LIFTS[e.max.lift];
+  const phase = ((nowSec() - e.max.start) * lift.speed) % 2;
+  return phase < 1 ? phase : 2 - phase;
+}
+
+function updateMax(e) {
+  const m = e.max;
+  const now = nowSec();
+  if (m.stage === 'aim') {
+    $('mgNeedle').style.left = (maxNeedle(e) * 100) + '%';
+    if (now - m.start > MAX_TIMEOUT) resolveMaxLift(e, false);
+  } else if (m.stage === 'shown' && now >= m.until) {
+    if (m.failed || m.lift >= MAX_LIFTS.length - 1) finishMax(e);
+    else { m.lift++; newMaxLift(e); }
+  } else if (m.stage === 'done' && now >= m.until) {
+    endMinigame();
+  }
+}
+
+function maxTap(e) {
+  if (e.max.stage !== 'aim') return;
+  const lift = MAX_LIFTS[e.max.lift];
+  resolveMaxLift(e, Math.abs(maxNeedle(e) - e.max.zoneAt) <= lift.zone / 2);
+}
+
+function resolveMaxLift(e, success) {
+  const m = e.max;
+  m.stage = 'shown';
+  m.until = nowSec() + 1.1;
+  m.failed = !success;
+  const res = $('mgResult');
+  res.classList.toggle('mx-hit', success);
+  res.classList.toggle('mx-miss', !success);
+  if (success) {
+    const g = maxLiftReward(m.lift);
+    m.made++;
+    m.gained += g;
+    addGains(g);
+    res.textContent = `${t('evMaxHit')} +${fmt(g)} Gains`;
+    Sound.upgrade();
+    confetti(14);
+  } else {
+    res.textContent = t('evMaxMiss');
+    Sound.denied();
+  }
+}
+
+function finishMax(e) {
+  const m = e.max;
+  m.stage = 'done';
+  m.until = nowSec() + 1.5;
+  if (m.made === MAX_LIFTS.length) state.maxRecords++;
+  notify(t('maxResult', { n: m.made, g: fmt(m.gained) }), m.made ? 'gold' : '', ['dumbbell']);
+  if (m.made === MAX_LIFTS.length) Sound.win();
+}

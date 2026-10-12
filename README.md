@@ -22,6 +22,11 @@ An incremental web clicker game in the style of Cookie Clicker – with a gym th
 - **🔥 Pre-Workout**: Alle paar Minuten fliegt eine Pre-Workout-Dose über den Bildschirm – anklicken gibt 30 s lang ×5 auf Klicks, und der Athlet schwitzt
 - **🏆 Wettkämpfe**: Als Mini-Spiel gegen einen Gegner auf der Bühne – Alle 20–40 Minuten – schaffst du genug Wiederholungen in 20 Sekunden, gewinnst du Trophäen
 - **🍫 Goldener Proteinriegel**: Taucht zufällig auf – anklicken für einen Bonus
+- **🎵 Rhythmus-Satz** (Event): Ein Takt wird vorgespielt, dann klickst du ihn nach – jeder Klick wird als perfekt/gut/daneben bewertet. Je genauer, desto stärker der Flow-Boost (Klicks bis ×6 für 20 s)
+- **🏋️ Max-Versuch** (Event): Drei Versuche mit steigendem Gewicht – klick, wenn der pendelnde Zeiger im grünen Feld ist. Das Feld wird kleiner, der Zeiger schneller; jeder geschaffte Versuch bringt Gains
+- Events kommen alle 5–9 Minuten abwechselnd und lassen sich wie Wettkämpfe **absagen**. Wettkämpfe warnen 10 s vor Anmeldeschluss und starten mit einem Countdown
+- **🔔 Meldungsverlauf** (Glocke oben) und **Einstellungen** für Zahlenformat (kurz/wissenschaftlich), weniger Animationen und Lautstärke
+- **Info-Karten**: Antippen von Erfolgen oder dem Info-Knopf eines Gebäudes zeigt Beschreibung, Produktion und Anteil an den Gains/s (auch am Handy)
 - **Erfolge**: Jeder bringt +1 % Gains – manche sind versteckt
 - **Pixel-Look**: Upgrades, Erfolge, Shop, Skill-Tree und Bonus-Objekte haben Pixel-Icons; Konfetti beim Level-up
 - **Gebäude-Vitrinen**: Jedes gekaufte Gebäude erscheint als Pixel-Sprite im Kauf-Button
@@ -66,6 +71,7 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `css/style.css` | Design |
 | `js/lang/de.js`, `en.js`, `it.js` | **Alle Texte** in Deutsch, Englisch, Italienisch |
 | `js/i18n.js` | Sprache erkennen/umschalten, `t('schlüssel')` |
+| `fonts/` | Lokale Schriften (Inter, Bebas Neue – SIL Open Font License) |
 | `js/format.js` | Zahlenformatierung je Sprache (1,23 Mio. / 1.23 M / 1,23 Mln) |
 | `js/data.js` | **Alle Spielinhalte** – Gebäude, Upgrades, Trophäen-Shop, Skill-Tree, Erfolge (hier balancen!) |
 | `js/state.js` | Spielstand, Speichern/Laden, Export/Import |
@@ -76,7 +82,9 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/bubbles.js` | Auswahl der Sprüche für die Sprechblasen (Texte im Sprachpaket) |
 | `js/icons.js` | Pixel-Icons für Upgrades, Erfolge, Shop und Skill-Tree |
 | `js/game.js` | Spiellogik (Produktion, Käufe, Wiedergeburt, Events) |
-| `js/ui.js` | Darstellung, Fenster, Benachrichtigungen, Tutorial |
+| `js/ui.js` | Darstellung, Fenster, Benachrichtigungen, Tutorial, Info-Karten |
+| `js/minigames.js` | Mini-Spiele Rhythmus-Satz und Max-Versuch |
+| `js/settings.js` | Anzeige-Einstellungen (Zahlenformat, Animationen) |
 | `js/main.js` | Start, Spielschleife, Autosave |
 | `tools/dev-server.py` | Lokaler Server ohne Cache |
 | `tools/balance-sim.js` | Balancing-Simulation |
