@@ -384,6 +384,12 @@ const ICON_DRAW = {
     s.part(() => s.disc(10, 10, 4.6, '#ffd34d'));
     s.set(8, 8, '#fff1a0'); s.set(9, 8, '#fff1a0'); s.set(8, 9, '#fff1a0');
   },
+  info(s) { // kleines „i“ im Kreis
+    s.part(() => s.disc(10, 10, 7, '#4aa3df'));
+    s.rect(9, 5, 2, 2, '#ffffff');
+    s.rect(9, 8, 2, 7, '#ffffff');
+    s.rect(8, 14, 4, 1, '#ffffff');
+  },
   question(s) {
     s.part(() => {
       s.rect(6, 3, 8, 2, '#9aa1ab'); s.rect(12, 5, 2, 4, '#9aa1ab');

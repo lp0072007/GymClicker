@@ -65,6 +65,14 @@ function initUI() {
   $('competitionBox').addEventListener('click', e => {
     if (e.target.closest('[data-comp-start]')) { startCompetition(); render(); }
   });
+  $('achievements').addEventListener('click', e => {
+    const el = e.target.closest('[data-ach]');
+    if (el) { e.stopPropagation(); openInfoCard(el, () => achievementInfoHTML(ACHIEVEMENTS.find(a => a.id === el.dataset.ach))); }
+  });
+  // Info-Karte schließen, wenn man daneben tippt, scrollt oder Escape drückt
+  document.addEventListener('click', e => { if (!e.target.closest('#infoCard')) closeInfoCard(); });
+  document.addEventListener('scroll', closeInfoCard, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInfoCard(); });
   $('tutorial').addEventListener('click', e => {
     const btn = e.target.closest('[data-tut]');
     if (!btn) return;
@@ -267,8 +275,14 @@ function buildBuildingRows() {
           <span class="b-info"></span>
         </span>
         <span class="b-owned"></span>
+        <span class="b-more" role="button" tabindex="0" aria-label="${escapeAttr(t('info'))}">${pixInline(['info'])}</span>
       </span>
       <canvas class="b-strip" height="${STRIP_H}"></canvas>`;
+    // Info-Knopf: zeigt die Beschreibung (auf dem Handy gibt es kein Drüberfahren), kauft aber nichts
+    const more = row.querySelector('.b-more');
+    const showInfo = e => { e.stopPropagation(); e.preventDefault(); openInfoCard(more, () => buildingInfoHTML(b)); };
+    more.addEventListener('click', showInfo);
+    more.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') showInfo(e); });
     row.addEventListener('click', () => {
       if (row.classList.contains('mystery') || row.classList.contains('locked')) return;
       if (buyBuilding(b.id)) { Sound.buy(); render(); }
@@ -342,12 +356,12 @@ function renderBuildings() {
       el.name.textContent = b.name;
       el.cost.innerHTML = pix(`💪 ${fmt(cost)}`) + (n > 1 ? `  (×${n})` : '');
       el.info.textContent = t('perEach', { n: fmt(D.perBuilding[b.id], 1) }) +
-        (owned ? t('perTotal', { n: fmt(D.perBuilding[b.id] * owned, 1) }) : '');
+        (owned ? t('perTotal', { n: fmt(D.perBuilding[b.id] * owned, 1), pct: fmtPct(buildingShare(b)) }) : '');
       el.owned.textContent = owned || '';
     } else if (prevVisible) {
       // Das nächste unbekannte Gebäude als "???" zeigen
       el.row.hidden = false;
-      el.row.classList.add('mystery');
+      el.row.classList.add('mystery'); // ohne Info-Knopf (CSS) – ist ja noch geheim
       el.row.classList.remove('affordable', 'locked');
       el.row.title = '';
       setBuildingIcon(el, ['question']);
@@ -504,9 +518,55 @@ function renderAchievements() {
     if (got) { px = a.px; title = `${a.name}: ${a.desc}`; }
     else if (a.hidden) { px = ['question']; title = t('achHidden'); }
     else { px = ['lock']; title = t('achLocked', { name: a.name, desc: a.desc }); }
-    return `<div class="ach ${got ? 'got' : ''} ${a.hidden ? 'hidden-ach' : ''}" title="${escapeAttr(title)}">${iconHTML(px)}</div>`;
+    return `<div class="ach ${got ? 'got' : ''} ${a.hidden ? 'hidden-ach' : ''}" data-ach="${a.id}" title="${escapeAttr(title)}">${iconHTML(px)}</div>`;
   }).join('');
   $('achBonus').textContent = t('achBonus', { n: state.achievements.length });
+}
+
+// Anteil eines Gebäudes an allen Gains/s (ohne Pump)
+const buildingShare = b => D.gpsBase > 0 ? D.perBuilding[b.id] * state.buildings[b.id] / D.gpsBase : 0;
+const fmtPct = share => fmt(share * 100, share < 0.1 ? 1 : 0);
+
+// --- Info-Karte (Antippen statt Drüberfahren) -------------------------------
+// Kleine Karte mit Pfeil am angetippten Element. Schließt beim nächsten Tippen daneben, bei Escape oder beim Scrollen.
+// content: Funktion, die das HTML liefert – so sind die Zahlen beim Öffnen aktuell.
+function openInfoCard(anchor, content) {
+  const card = $('infoCard');
+  if (UI.infoAnchor === anchor && !card.hidden) return closeInfoCard(); // nochmal tippen = zu
+  UI.infoAnchor = anchor;
+  card.innerHTML = pix(content());
+  card.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const w = card.offsetWidth, h = card.offsetHeight;
+  const below = r.bottom + h + 12 < window.innerHeight || r.top < h + 12;
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+  card.style.left = (left + window.scrollX) + 'px';
+  card.style.top = ((below ? r.bottom + 10 : r.top - h - 10) + window.scrollY) + 'px';
+  card.classList.toggle('above', !below);
+  card.style.setProperty('--arrow-x', Math.min(Math.max(14, r.left + r.width / 2 - left), w - 14) + 'px');
+}
+
+function closeInfoCard() {
+  $('infoCard').hidden = true;
+  UI.infoAnchor = null;
+}
+
+function buildingInfoHTML(b) {
+  const owned = state.buildings[b.id];
+  const lines = [`<b>${b.name}</b>`, `<span class="muted">${b.desc}</span>`];
+  if (isLegLocked(b)) lines.push(t('lockedBySkip'));
+  else {
+    lines.push(t('infoEach', { n: fmt(D.perBuilding[b.id], 1) }));
+    if (owned) lines.push(t('infoTotal', { n: fmt(D.perBuilding[b.id] * owned, 1), pct: fmtPct(buildingShare(b)) }));
+  }
+  lines.push(t('infoOwned', { n: fmt(owned) }));
+  return lines.join('<br>');
+}
+
+function achievementInfoHTML(a) {
+  const got = state.achievements.includes(a.id);
+  if (!got && a.hidden) return `<b>???</b><br><span class="muted">${t('achHidden')}</span>`;
+  return `<b>${a.name}</b><br><span class="muted">${a.desc}</span><br>${got ? t('achGot') : t('achNotYet')}`;
 }
 
 // Für title="…": Anführungszeichen dürfen das Attribut nicht beenden

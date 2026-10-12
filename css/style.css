@@ -378,7 +378,7 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 /* Gebäude: links Infos, rechts die Vitrine mit den gekauften Gebäuden */
 .building {
   display: grid;
-  grid-template-columns: 290px 1fr;
+  grid-template-columns: minmax(0, 290px) 1fr; /* darf schrumpfen, damit der Info-Knopf drinnen bleibt */
   gap: 10px;
   padding: 8px;
 }
@@ -671,6 +671,24 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .tutorial b { color: var(--accent-text); }
 .tut-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; }
 .tut-skip { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* --- Info-Karte (Antippen) --- */
+.info-card {
+  --arrow-x: 50%;
+  position: absolute; z-index: 70; width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px; background: var(--tip-bg); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 8px 24px var(--shadow); font-size: 13px; font-weight: 400; line-height: 1.45;
+}
+.info-card::before {
+  content: ''; position: absolute; left: var(--arrow-x); top: -7px; width: 12px; height: 12px; margin-left: -6px;
+  background: var(--tip-bg); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg);
+}
+.info-card.above::before { top: auto; bottom: -7px; transform: rotate(225deg); }
+.info-card b { font-weight: 700; }
+.b-more { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; cursor: help; }
+.b-more:hover, .b-more:focus-visible { background: var(--hover); outline: none; }
+.building.mystery .b-more { display: none; }
+.ach { cursor: pointer; }
+
 .tut-target { outline: 3px solid var(--accent) !important; outline-offset: 3px; animation: tut-pulse 1.2s ease-in-out infinite; }
 @keyframes tut-pulse { 50% { outline-color: #ffb35c55; } }
 
