@@ -313,6 +313,20 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .competition.active { pointer-events: none; }
 .competition p { margin: 8px 0; }
 .competition .btn { margin-bottom: 6px; }
+.comp-actions { display: flex; justify-content: center; gap: 8px; }
+.comp-countdown { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 1; color: #ffd34d; animation: popIn .3s; }
+
+/* Meldungsverlauf */
+.log-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.log-row .log-icon { width: 24px; height: 24px; flex-shrink: 0; }
+.log-text { flex: 1; }
+.volume-row { display: flex; align-items: center; gap: 12px; }
+.volume-row input { flex: 1; accent-color: var(--accent); }
+
+/* Weniger Animationen: alles Dekorative steht still (die Pre-Workout-Dose fliegt weiter, sonst kann man sie nicht fangen) */
+.reduce-motion *, .reduce-motion *::before { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+.reduce-motion .preworkout { animation-duration: inherit !important; }
+.reduce-motion .preworkout img { animation: none !important; }
 .comp-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: #ffd34d; }
 /* Wettkampf-Kasten liegt über dem Pixel-Gym: bleibt in beiden Modi dunkel */
 .competition { color: #e9ecf1; }

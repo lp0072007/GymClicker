@@ -547,7 +547,22 @@ function tickCompetition(dt) {
     return;
   }
   c.timeLeft -= dt;
+  // 10 Sekunden vor Anmeldeschluss: Ton und Meldung, damit man ihn nicht verpasst
+  if (c.phase === 'offer' && !c.warned && c.timeLeft <= COMP_WARN_AT) {
+    c.warned = true;
+    notify(t('compClosing', { name: c.name }), 'gold', ['trophy']);
+    Sound.compOffer();
+  }
   if (c.timeLeft > 0) return;
+
+  // Countdown vorbei → es geht los
+  if (c.phase === 'countdown') {
+    c.phase = 'active';
+    c.timeLeft = c.duration;
+    c.clicks = 0;
+    Sound.compGo();
+    return;
+  }
 
   if (c.phase === 'offer') {
     notify(t('compMissed', { name: c.name }));
@@ -589,12 +604,25 @@ function offerCompetition() {
   Sound.compOffer();
 }
 
+// Antreten: erst 3 Sekunden Countdown (Klicks zählen noch nicht), dann läuft die Zeit
+const COMP_COUNTDOWN = 3;
+const COMP_WARN_AT = 10;
+
 function startCompetition() {
   const c = runtime.comp;
   if (!c || c.phase !== 'offer') return;
-  c.phase = 'active';
-  c.timeLeft = c.duration;
+  c.phase = 'countdown';
+  c.timeLeft = COMP_COUNTDOWN;
   c.clicks = 0;
+}
+
+// Keine Lust gerade? Absagen – der nächste Wettkampf kommt später wieder
+function declineCompetition() {
+  const c = runtime.comp;
+  if (!c || c.phase !== 'offer') return;
+  runtime.comp = null;
+  state.competitionTimer = randomCompDelay();
+  notify(t('compDeclined', { name: c.name }));
 }
 
 // Der Gegner schafft genau so viele Wiederholungen, wie man zum Sieg braucht – gleichmäßig verteilt

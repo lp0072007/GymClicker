@@ -35,6 +35,7 @@ const UI = {
   repFrame: 0, repTimers: [], manualUntil: 0, compPhase: null, goldenEl: null, preworkoutEl: null, statsAt: 0,
   passiveAcc: 0, passiveRepStart: 0, lastPassiveAt: 0,
   skillSel: 'core', tutKey: null, tutTarget: null,
+  log: [], countdownShown: null, infoAnchor: null,
 };
 
 function initUI() {
@@ -63,8 +64,10 @@ function initUI() {
     else Sound.denied();
   });
   $('competitionBox').addEventListener('click', e => {
-    if (e.target.closest('[data-comp-start]')) { startCompetition(); render(); }
+    if (e.target.closest('[data-comp-start]')) { startCompetition(); Sound.countdown(); render(); }
+    if (e.target.closest('[data-comp-decline]')) { declineCompetition(); render(); }
   });
+  $('btnLog').addEventListener('click', openLog);
   $('achievements').addEventListener('click', e => {
     const el = e.target.closest('[data-ach]');
     if (el) { e.stopPropagation(); openInfoCard(el, () => achievementInfoHTML(ACHIEVEMENTS.find(a => a.id === el.dataset.ach))); }
@@ -124,6 +127,7 @@ function onClickerClick(e) {
   let x = e.clientX - box.left, y = e.clientY - box.top;
   if (!e.clientX && !e.clientY) { x = box.width / 2; y = box.height / 3; } // Tastatur-Klick
 
+  if (Settings.reducedMotion) { render(); repAnimation(); return; }
   const f = document.createElement('div');
   f.className = 'float';
   f.textContent = '+' + fmt(amount, 1);
@@ -132,7 +136,12 @@ function onClickerClick(e) {
   f.addEventListener('animationend', () => f.remove());
   clicker.appendChild(f);
 
-  // Wiederholung animieren: oben → halb → unten
+  repAnimation();
+  render();
+}
+
+// Wiederholung animieren: oben → halb → unten
+function repAnimation() {
   UI.repTimers.forEach(clearTimeout);
   UI.manualUntil = performance.now() + 220;
   UI.passiveRepStart = 0; // eine laufende passive Wiederholung wird vom Klick abgelöst
@@ -141,8 +150,6 @@ function onClickerClick(e) {
     setTimeout(() => { UI.repFrame = 0.5; drawCharacter(); }, 90),
     setTimeout(() => { UI.repFrame = 0; drawCharacter(); }, 180),
   ];
-
-  render();
 }
 
 // Der Athlet schwitzt beim Pre-Workout-Boost und wenn man schnell klickt
@@ -214,6 +221,7 @@ function drawOpponent() {
 
 // Pixel-Konfetti über der Bühne
 function confetti(count = 28) {
+  if (Settings.reducedMotion) return;
   const stage = $('stage');
   const colors = ['#ff7a1a', '#ffd34d', '#4cd18a', '#4aa3df', '#ff4d6d', '#c77dff'];
   for (let i = 0; i < count; i++) {
@@ -469,8 +477,15 @@ function renderCompetition() {
     el.innerHTML = pix(c.phase === 'offer'
       ? `<div class="comp-title">${c.name}</div>
          <p>${t('compOffer', { req: c.required, sec: c.duration, reward: tn(c.reward, 'trophy') })}</p>
-         <button class="btn btn-gold" data-comp-start>${t('compJoin')}</button>
+         <div class="comp-actions">
+           <button class="btn btn-gold" data-comp-start>${t('compJoin')}</button>
+           <button class="btn" data-comp-decline>${t('compDecline')}</button>
+         </div>
          <small class="muted">${t('compCloses', { t: timeSpan })}</small>`
+      : c.phase === 'countdown'
+      ? `<div class="comp-title">${c.name}</div>
+         <p class="muted">${t('compGetReady')}</p>
+         <div id="compCountdown" class="comp-countdown"></div>`
       : `<div class="comp-title">${c.name}</div>
          <div class="vs-row"><span class="vs-name">${t('you')}</span><div class="bar"><div id="compBar" class="bar-fill"></div></div><b id="compClicks"></b></div>
          <div class="vs-row"><span class="vs-name">${t('opponent')}</span><div class="bar"><div id="oppBar" class="bar-fill red"></div></div><b id="oppClicks"></b></div>
@@ -478,7 +493,15 @@ function renderCompetition() {
   }
   if (c.phase === 'offer') {
     $('compTime').textContent = Math.ceil(c.timeLeft);
+  } else if (c.phase === 'countdown') {
+    const n = Math.ceil(c.timeLeft);
+    if (UI.countdownShown !== n) { // jede Sekunde ein Ton
+      if (UI.countdownShown != null && n > 0) Sound.countdown();
+      UI.countdownShown = n;
+    }
+    $('compCountdown').textContent = n > 0 ? n : t('compGo');
   } else {
+    UI.countdownShown = null;
     const opp = opponentReps(c);
     $('compTime').textContent = fmtDec(Math.max(0, c.timeLeft), 1);
     $('compClicks').textContent = Math.floor(c.clicks);
@@ -742,12 +765,25 @@ function notify(text, kind = '', px = null) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.innerHTML = (px ? iconHTML(px, 'toast-icon') : '') + `<span>${pix(text)}</span>`;
+  UI.log.unshift({ text, px, at: new Date() });
+  if (UI.log.length > LOG_MAX) UI.log.pop();
   wrap.appendChild(el);
   while (wrap.children.length > 5) wrap.firstChild.remove();
   setTimeout(() => {
     el.classList.add('out');
     setTimeout(() => el.remove(), 400);
   }, 4000);
+}
+
+// Verlauf der Meldungen (nur für diesen Besuch) – zum Nachlesen, wenn eine Meldung zu schnell weg war
+const LOG_MAX = 60;
+
+function openLog() {
+  const time = d => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  const rows = UI.log.map(m => `
+    <div class="log-row">${m.px ? iconHTML(m.px, 'log-icon') : '<span class="log-icon"></span>'}
+      <span class="log-text">${m.text}</span><span class="muted small">${time(m.at)}</span></div>`).join('');
+  openModal(`<h2>${t('logTitle')}</h2>${rows || `<p class="muted">${t('logEmpty')}</p>`}`);
 }
 
 function flashSaved() {
@@ -1055,6 +1091,24 @@ function openSettings() {
       <button class="btn ${uiTheme() === 'dark' ? 'btn-gold' : ''}" data-ui-theme="dark">${pixInline(['moon', '#5b6b8a'])} ${t('themeDark')}</button>
     </div>
 
+    <h3>${t('setNumbers')}</h3>
+    <div class="lang-row">
+      <button class="btn ${Settings.numberFormat === 'short' ? 'btn-gold' : ''}" data-num="short">${t('numShort')}</button>
+      <button class="btn ${Settings.numberFormat === 'scientific' ? 'btn-gold' : ''}" data-num="scientific">${t('numScientific')}</button>
+    </div>
+
+    <h3>${t('setMotion')}</h3>
+    <div class="lang-row">
+      <button class="btn ${!Settings.reducedMotion ? 'btn-gold' : ''}" data-motion="full">${t('motionFull')}</button>
+      <button class="btn ${Settings.reducedMotion ? 'btn-gold' : ''}" data-motion="reduced">${t('motionReduced')}</button>
+    </div>
+
+    <h3>${t('setVolume')}</h3>
+    <div class="volume-row">
+      <input type="range" id="volumeRange" min="0" max="100" step="5" value="${Math.round(Sound.volume * 100)}" aria-label="${escapeAttr(t('setVolume'))}">
+      <span id="volumeValue">${Math.round(Sound.volume * 100)} %</span>
+    </div>
+
     <h3>${t('setTutorial')}</h3>
     <button class="btn" id="restartTutorial">${t('tutorialRestart')}</button>
 
@@ -1075,6 +1129,19 @@ function openSettings() {
     setUiTheme(btn.dataset.uiTheme);
     body.querySelectorAll('[data-ui-theme]').forEach(b => b.classList.toggle('btn-gold', b === btn));
   }));
+  const toggleGroup = (attr, apply) => body.querySelectorAll(`[${attr}]`).forEach(btn => btn.addEventListener('click', () => {
+    apply(btn.getAttribute(attr));
+    body.querySelectorAll(`[${attr}]`).forEach(b => b.classList.toggle('btn-gold', b === btn));
+    refreshAll();
+  }));
+  toggleGroup('data-num', v => Settings.set('numberFormat', v));
+  toggleGroup('data-motion', v => Settings.set('reducedMotion', v === 'reduced'));
+  const range = body.querySelector('#volumeRange');
+  range.addEventListener('input', () => {
+    Sound.setVolume(range.value / 100);
+    body.querySelector('#volumeValue').textContent = `${range.value} %`;
+  });
+  range.addEventListener('change', () => { if (Sound.muted) { Sound.setMuted(false); updateSoundButton(); } Sound.buy(); });
   body.querySelector('#restartTutorial').addEventListener('click', () => {
     state.tutorialStep = 0;
     UI.tutKey = null;

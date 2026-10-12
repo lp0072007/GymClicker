@@ -384,6 +384,16 @@ const ICON_DRAW = {
     s.part(() => s.disc(10, 10, 4.6, '#ffd34d'));
     s.set(8, 8, '#fff1a0'); s.set(9, 8, '#fff1a0'); s.set(8, 9, '#fff1a0');
   },
+  bell(s) { // Glocke für den Meldungsverlauf
+    s.part(() => {
+      s.disc(10, 8, 5, '#ffd34d');
+      s.rect(5, 8, 10, 6, '#ffd34d');
+      s.rect(3, 14, 14, 2, '#ffd34d');
+      s.rect(9, 2, 2, 2, '#c9a227');
+    });
+    s.part(() => s.disc(10, 17, 1.6, '#c9a227'));
+    s.rect(7, 6, 1, 6, '#fff1a0');
+  },
   info(s) { // kleines „i“ im Kreis
     s.part(() => s.disc(10, 10, 7, '#4aa3df'));
     s.rect(9, 5, 2, 2, '#ffffff');

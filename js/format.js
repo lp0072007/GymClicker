@@ -3,9 +3,18 @@
 const SUFFIXES = TX.suffixes;
 const LOCALE = TX.locale;
 
+// Wissenschaftlich, z. B. 1,23e9 (Einstellung „Zahlen“)
+function fmtScientific(n) {
+  let exp = Math.floor(Math.log10(n));
+  let mant = n / Math.pow(10, exp);
+  if (mant >= 9.995) { mant /= 10; exp++; } // 9,999… würde sonst als „10,00e6“ angezeigt statt „1,00e7“
+  return mant.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'e' + exp;
+}
+
 function fmt(n, decimals = 0) {
   if (!isFinite(n)) return '∞';
   if (n < 0) return '-' + fmt(-n, decimals);
+  if (n >= 1e6 && typeof Settings !== 'undefined' && Settings.numberFormat === 'scientific') return fmtScientific(n);
   if (n < 1e6) {
     return n.toLocaleString(LOCALE, { maximumFractionDigits: n < 100 ? decimals : 0 });
   }

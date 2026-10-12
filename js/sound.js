@@ -1,15 +1,26 @@
 // 8-Bit-Sounds, direkt im Browser erzeugt (WebAudio) – keine Sounddateien nötig.
 
 const MUTE_KEY = 'gymclicker-muted';
+const VOLUME_KEY = 'gymclicker-volume';
 
 const Sound = {
   ctx: null,
   noiseBuf: null,
   muted: false,
+  volume: 1,       // 0 … 1, wird mit der Lautstärke jedes Tons multipliziert
   lastClick: 0,
 
   init() {
-    try { this.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* egal */ }
+    try {
+      this.muted = localStorage.getItem(MUTE_KEY) === '1';
+      const v = parseFloat(localStorage.getItem(VOLUME_KEY));
+      if (v >= 0 && v <= 1) this.volume = v;
+    } catch (e) { /* egal */ }
+  },
+
+  setVolume(v) {
+    this.volume = Math.min(1, Math.max(0, v));
+    try { localStorage.setItem(VOLUME_KEY, String(this.volume)); } catch (e) { /* egal */ }
   },
 
   setMuted(muted) {
@@ -29,7 +40,8 @@ const Sound = {
   },
 
   tone(freq, { at = 0, dur = 0.1, type = 'square', vol = 0.06, slide = null } = {}) {
-    if (this.muted) return;
+    if (this.muted || this.volume <= 0) return;
+    vol *= this.volume;
     const ctx = this.audio();
     if (!ctx) return;
     const t = ctx.currentTime + at;
@@ -46,7 +58,8 @@ const Sound = {
   },
 
   noise(dur, vol, at = 0) {
-    if (this.muted) return;
+    if (this.muted || this.volume <= 0) return;
+    vol *= this.volume;
     const ctx = this.audio();
     if (!ctx) return;
     if (!this.noiseBuf) {
@@ -88,6 +101,8 @@ const Sound = {
   golden()      { this.melody([1047, 1319, 1568, 2093], 0.05, { type: 'triangle', vol: 0.07 }); },
   achievement() { this.melody([784, 1047, 1319], 0.08, { type: 'triangle', vol: 0.07 }); },
   compOffer()   { this.melody([880, 0, 880], 0.1, { vol: 0.04 }); },
+  countdown()   { this.tone(660, { dur: 0.12, vol: 0.05 }); },
+  compGo()      { this.tone(1320, { dur: 0.25, vol: 0.06 }); },
   win()         { this.melody([523, 523, 784, 1047, 0, 784, 1047], 0.1, { vol: 0.05 }); },
   lose()        { this.melody([392, 330, 262], 0.15, { type: 'triangle', vol: 0.07 }); },
 };
