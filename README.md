@@ -64,6 +64,20 @@ node tools/i18n-backtranslate.js
 
 Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über ⚙️ kann man ihn exportieren/importieren.
 
+## Veröffentlichen: Impressum, Datenschutz, Sicherheit
+
+**Vor dem Veröffentlichen** in `impressum.html` und `datenschutz.html` alle rot markierten Platzhalter `[ … ]` ersetzen
+(Name, Adresse, E-Mail, Hosting-Anbieter, Datum). Kommen später Werbung, Statistik-Tools oder Zahlungen dazu, muss die
+Datenschutzerklärung erweitert werden, und es braucht ein Einwilligungs-Banner.
+
+Sicherheit (statische Seite, kein Server, kein Login):
+- **Content Security Policy**: Nur eigene Dateien werden geladen, keine fremden und keine Inline-Skripte – eingeschleuster Code läuft nicht. Steht als `<meta>` in den HTML-Dateien und zusätzlich als HTTP-Header in `_headers`.
+- **Sicherheits-Header** in `_headers` (Netlify und Cloudflare Pages lesen die Datei automatisch): HSTS (nur HTTPS), `nosniff`, Schutz vor Einbetten in fremde Seiten (Clickjacking), sparsamer Referrer, keine Kamera/Mikrofon/Standort. Soll das Spiel auf einem Spieleportal per iframe laufen, dessen Domain bei `frame-ancestors` ergänzen.
+- **Spielstand-Prüfung**: Geladene und importierte Spielstände werden streng geprüft (Typen, Zahlenbereiche, nur bekannte IDs, Größenlimit) – ein manipulierter Spielstand kann weder Code einschleusen noch das Spiel kaputt machen.
+- **Keine Daten nach außen**: keine Cookies, kein Tracking, Schriften lokal. Externe Links mit `rel="noopener noreferrer"`.
+- Nur diese Dateien gehören auf den Webserver: `index.html`, `impressum.html`, `datenschutz.html`, `_headers`, `css/`, `js/`, `fonts/` (nicht `tools/`, `.git/`).
+- Der Dev-Server schickt dieselben Header (ohne HSTS) und lauscht nur auf `127.0.0.1`.
+
 ## Projektstruktur
 | Datei | Inhalt |
 |---|---|
@@ -86,7 +100,10 @@ Der Spielstand wird automatisch im Browser (`localStorage`) gespeichert. Über �
 | `js/minigames.js` | Mini-Spiele Rhythmus-Satz und Max-Versuch |
 | `js/settings.js` | Anzeige-Einstellungen (Zahlenformat, Animationen) |
 | `js/main.js` | Start, Spielschleife, Autosave |
-| `tools/dev-server.py` | Lokaler Server ohne Cache |
+| `tools/dev-server.py` | Lokaler Server ohne Cache, mit Sicherheits-Headern |
+| `impressum.html`, `datenschutz.html`, `css/legal.css` | Rechtliche Pflichtseiten (Platzhalter ausfüllen!) |
+| `_headers` | Sicherheits-Header fürs Hosting |
+| `js/theme-init.js` | Hell/Dunkel vor dem Laden setzen |
 | `tools/balance-sim.js` | Balancing-Simulation |
 | `tools/i18n-check.js` | Prüft die Sprachpakete |
 | `tools/i18n-backtranslate.js` | Rückübersetzung zur Kontrolle |

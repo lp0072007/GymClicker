@@ -714,6 +714,13 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .tutorial b { color: var(--accent-text); }
 .tut-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; }
 .tut-skip { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* --- Impressum / Datenschutz (kleine Links unten rechts) --- */
+.legal-links { position: fixed; right: 10px; bottom: 6px; z-index: 40; display: flex; gap: 10px; font-size: 11px; }
+.legal-links a { color: var(--muted); text-decoration: none; }
+.legal-links a:hover { color: var(--text); text-decoration: underline; }
+a.btn { text-decoration: none; display: inline-block; }
+@media (max-width: 900px) { .legal-links { position: static; justify-content: center; padding: 12px 0 20px; } }
+
 /* --- Info-Karte (Antippen) --- */
 .info-card {
   --arrow-x: 50%;

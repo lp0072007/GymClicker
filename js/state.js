@@ -60,12 +60,57 @@ const OLD_SKILL_COST = id => /2$/.test(id) ? 5 : 2;
 
 // Fügt einen geladenen Spielstand in die Standardwerte ein,
 // damit neue Felder aus späteren Versionen nicht fehlen.
-function mergeSave(data) {
+// Ein geladener oder importierter Spielstand kommt von außen (Import-Textfeld, bearbeiteter Speicher)
+// und wird deshalb streng geprüft: Jeder Wert muss den Typ des Standardwerts haben, Zahlen müssen
+// endlich und ≥ 0 sein, Listen dürfen nur bekannte IDs enthalten. Alles andere fällt auf den Standard
+// zurück. So kann ein manipulierter Spielstand weder das Spiel kaputt machen noch Code einschleusen.
+const isCount = v => typeof v === 'number' && isFinite(v) && v >= 0;
+const MAX_LIST = 500;
+
+function cleanIdList(list, known) {
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.filter(id => typeof id === 'string' && known.has(id)))].slice(0, MAX_LIST);
+}
+
+function sanitizeSave(data) {
+  const def = defaultState();
+  const out = {};
+  for (const [key, val] of Object.entries(def)) {
+    if (!(key in data)) continue;
+    const v = data[key];
+    if (typeof val === 'number') { if (isCount(v)) out[key] = v; }
+    else if (typeof val === 'boolean') { if (typeof v === 'boolean') out[key] = v; }
+    else if (typeof val === 'string') { if (typeof v === 'string' && v.length <= 40) out[key] = v; }
+  }
+  const ids = list => new Set(list.map(x => x.id));
+  if ('upgrades' in data) out.upgrades = cleanIdList(data.upgrades, ids(UPGRADES));
+  if ('trophyUpgrades' in data) out.trophyUpgrades = cleanIdList(data.trophyUpgrades, ids(TROPHY_UPGRADES));
+  if ('skills' in data) out.skills = cleanIdList(data.skills, new Set([...ids(SKILLS), ...OLD_SKILL_IDS]));
+  if ('achievements' in data) out.achievements = cleanIdList(data.achievements, ids(ACHIEVEMENTS));
+  if ('themes' in data) out.themes = cleanIdList(data.themes, ids(GYM_THEMES));
+  if (!(out.themes || []).includes('classic')) out.themes = ['classic', ...(out.themes || [])];
+  if (out.theme && !out.themes.includes(out.theme)) delete out.theme;
+  if ('lastEventType' in out && !['rhythm', 'max'].includes(out.lastEventType)) delete out.lastEventType;
+  // Kaufmenge: 1, 10, 100 oder 'max'
+  if ([1, 10, 100, 'max'].includes(data.buyAmount)) out.buyAmount = data.buyAmount; else delete out.buyAmount;
+  out.buildings = {};
+  if (data.buildings && typeof data.buildings === 'object') {
+    for (const b of BUILDINGS) if (isCount(data.buildings[b.id])) out.buildings[b.id] = Math.floor(data.buildings[b.id]);
+  }
+  return out;
+}
+
+// Skill-IDs aus dem alten Skill-Tree (vor der Hantel) – nur damit alte Spielstände ihre ⭐ zurückbekommen
+const OLD_SKILL_IDS = ['legs_skip', 'legs_love', 'legs_skip2', 'legs_love2', 'diet_bulk', 'diet_cut', 'diet_bulk2', 'diet_cut2',
+  'style_power', 'style_cardio', 'style_power2', 'style_cardio2'];
+
+function mergeSave(raw) {
+  const data = sanitizeSave(raw);
   const s = defaultState();
   for (const key of Object.keys(s)) {
     if (key in data) s[key] = data[key];
   }
-  s.buildings = { ...defaultState().buildings, ...(data.buildings || {}) };
+  s.buildings = { ...defaultState().buildings, ...data.buildings };
   if (!('strengthClicks' in data)) s.strengthClicks = s.allTimeClicks; // alte Spielstände
   if (!('rebirths' in data)) s.rebirths = s.prestigeCount;
   if (!('xpRunBase' in data)) s.xpRunBase = 1e6 * (1 + s.trophiesClaimed + s.trophiesWon);
@@ -115,9 +160,12 @@ function exportSave() {
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 
+const MAX_IMPORT_LENGTH = 200000; // ein normaler Spielstand hat ein paar KB
+
 function importSave(text) {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_LENGTH) throw new Error('Spielstand zu groß');
   const data = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
-  if (typeof data !== 'object' || data === null || data.version == null) {
+  if (typeof data !== 'object' || data === null || Array.isArray(data) || data.version == null) {
     throw new Error('Kein gültiger GymClicker-Spielstand');
   }
   state = mergeSave(data);

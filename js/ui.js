@@ -102,6 +102,8 @@ function initUI() {
   $('btnPrestige').addEventListener('click', openPrestige);
 
   $('modalClose').addEventListener('click', closeModal);
+  // Knöpfe „Weiter trainieren“ usw. in Fenstern (statt onclick="…", das die Content Security Policy verbietet)
+  $('modalBody').addEventListener('click', e => { if (e.target.closest('[data-close-modal]')) closeModal(); });
   $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   window.addEventListener('resize', () => { UI.tutKey = null; });
@@ -1148,6 +1150,12 @@ function openSettings() {
     <textarea id="importText" rows="3" placeholder="${escapeAttr(t('importPlaceholder'))}"></textarea>
     <button class="btn" id="doImport">${t('import')}</button>
 
+    <h3>${t('legalTitle')}</h3>
+    <div class="lang-row">
+      <a class="btn" href="impressum.html">${t('impressum')}</a>
+      <a class="btn" href="datenschutz.html">${t('privacy')}</a>
+    </div>
+
     <h3>${t('danger')}</h3>
     <button class="btn btn-danger" id="doReset">${t('wipe')}</button>`);
 
@@ -1225,7 +1233,7 @@ function showAwaySummary({ elapsed, gained, xp }) {
     <h2>${t('welcomeBack')}</h2>
     <p>${t('awayTab', { t: fmtTime(elapsed) })}</p>
     <p>${t('awayEarned', { g: fmt(gained), xp: xp > 0 ? t('awayEarnedXp', { n: fmt(xp) }) : '' })}</p>
-    <div class="modal-actions"><button class="btn btn-gold" onclick="closeModal()">${t('keepTraining')}</button></div>`);
+    <div class="modal-actions"><button class="btn btn-gold" data-close-modal>${t('keepTraining')}</button></div>`);
 }
 
 function showWelcomeBack(offline) {
@@ -1233,5 +1241,5 @@ function showWelcomeBack(offline) {
     <h2>${t('welcomeBack')}</h2>
     <p>${t('offlineAway', { t: fmtTime(offline.elapsed) })}</p>
     <p>${t('offlineEarned', { g: fmt(offline.gained), pct: Math.round(offline.rate * 100) })}</p>
-    <div class="modal-actions"><button class="btn btn-gold" onclick="closeModal()">${t('keepTraining')}</button></div>`);
+    <div class="modal-actions"><button class="btn btn-gold" data-close-modal>${t('keepTraining')}</button></div>`);
 }
