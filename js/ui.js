@@ -91,8 +91,6 @@ function initUI() {
   $('btnSave').addEventListener('click', () => { saveGame(); flashSaved(); });
   $('btnSettings').addEventListener('click', openSettings);
   $('btnLang').addEventListener('click', openLanguage);
-  $('btnTrophyShop').addEventListener('click', openTrophyShop);
-  $('btnSkillTree').addEventListener('click', openSkillTree);
   $('btnSound').addEventListener('click', () => {
     Sound.setMuted(!Sound.muted);
     updateSoundButton();
@@ -841,21 +839,11 @@ function closeModal(force = false) {
 
 const trophyBonusText = () => fmt(trophyBonus() * 100, 1) + ' %';
 
-function openTrophyShop() {
-  const body = openModal('');
-  const rerender = () => renderTrophyShop(body, rerender);
-  rerender();
-}
-
-// Hinweis, wenn man außerhalb einer Wiedergeburt nur schauen, aber nicht kaufen kann
-const shopClosedNote = () => `<div class="note">${t('shopClosed')}</div>`;
-
-// el: Ziel-Element, rerender: wird nach einem Kauf aufgerufen, withHeader: Überschrift anzeigen
-function renderTrophyShop(el, rerender, withHeader = true) {
+// Trophäen-Shop (Schritt 2 der Wiedergeburt). el: Ziel-Element, rerender: wird nach einem Kauf aufgerufen
+function renderTrophyShop(el, rerender) {
   el.innerHTML = pix(`
-    ${withHeader ? `<h2>${t('tshopTitle')}</h2>
-    <p class="muted">${t('tshopIntro', { n: fmt(state.trophies), pct: trophyBonusText() })}</p>` : ''}
-    ${shopOpen() ? '' : shopClosedNote()}
+    <h3 class="rs-head">${t('tshopTitle')}</h3>
+    <p class="muted">${t('tshopIntro', { n: fmt(state.trophies), pct: trophyBonusText() })}</p>
     <div class="tshop">
       ${TROPHY_UPGRADES.map(u => {
         const owned = hasTU(u.id);
@@ -966,9 +954,14 @@ function openPrestige() {
   });
 }
 
-// Schritt 2: Einkaufen vor dem Neustart (Trophäen-Shop & Skill-Tree)
+// Schritt 2: Einkaufen vor dem Neustart – ein fester Ablauf, den man nicht wegklicken kann:
+//   1. Skill-Tree (nur wenn es Erfahrung zum Ausgeben gibt oder schon Skills gekauft sind)
+//   2. Trophäen-Shop mit Gym-Hintergründen
+//   → „Wiedergeburt abschließen“ startet die neue Runde.
+const rebirthSteps = () => (state.experience > 0 || state.skills.length > 0 ? ['tree', 'shop'] : ['shop']);
+
 function openRebirthShop(got = { trophies: 0, xp: 0 }) {
-  UI.rebirthTab = UI.rebirthTab || 'shop';
+  UI.rebirthStep = rebirthSteps()[0];
   const body = openModal('', true);
   $('modalClose').hidden = true;
   const rerender = () => renderRebirthShop(body, got, rerender);
@@ -976,32 +969,40 @@ function openRebirthShop(got = { trophies: 0, xp: 0 }) {
 }
 
 function renderRebirthShop(body, got, rerender) {
+  const steps = rebirthSteps();
+  if (!steps.includes(UI.rebirthStep)) UI.rebirthStep = steps[0];
+  const step = UI.rebirthStep;
+  const idx = steps.indexOf(step);
   const spent = skillXpSpent();
+  const stepName = s => (s === 'tree' ? t('tabTree') : t('tabShop'));
+  const isLast = idx === steps.length - 1;
+
   body.innerHTML = pix(`
     <h2>${t('rsTitle')}</h2>
+    <div class="rs-steps">
+      ${steps.map((s, i) => `<span class="rs-step ${i === idx ? 'active' : i < idx ? 'done' : ''}">${i + 1}. ${stepName(s)}</span>`).join('<span class="rs-arrow">→</span>')}
+      <span class="rs-arrow">→</span><span class="rs-step">${t('rsFinishShort')}</span>
+    </div>
     <p>${got.trophies || got.xp ? `<b class="gold-text">${t('rsGot', { t: fmt(got.trophies), x: fmt(got.xp) })}</b><br>` : ''}
       ${t('rsHave', { t: fmt(state.trophies), x: fmt(state.experience) })}
       <span class="muted">${t('rsHint', { pct: trophyBonusText() })}</span></p>
-    <div class="tabs">
-      <button class="tab ${UI.rebirthTab === 'shop' ? 'active' : ''}" data-tab="shop">${t('tabShop')}</button>
-      <button class="tab ${UI.rebirthTab === 'tree' ? 'active' : ''}" data-tab="tree">${t('tabTree')}</button>
-    </div>
     <div id="rebirthContent"></div>
     <div class="modal-actions">
-      ${spent > 0 ? `<button class="btn" id="rebirthResetSkills">${t('resetTree', { n: spent })}</button>` : ''}
-      <button class="btn btn-gold" id="rebirthStart">${t('restart')}</button>
+      ${idx > 0 ? `<button class="btn rs-back" id="rebirthBack">${t('rsBack', { name: stepName(steps[idx - 1]) })}</button>` : ''}
+      ${step === 'tree' && spent > 0 ? `<button class="btn" id="rebirthResetSkills">${t('resetTree', { n: spent })}</button>` : ''}
+      ${isLast
+        ? `<button class="btn btn-gold" id="rebirthStart">${t('rsFinish')}</button>`
+        : `<button class="btn btn-gold" id="rebirthNext">${t('rsNext', { name: stepName(steps[idx + 1]) })}</button>`}
     </div>`);
 
   const content = body.querySelector('#rebirthContent');
-  if (UI.rebirthTab === 'shop') renderTrophyShop(content, rerender, false);
-  else renderSkillTree(content, rerender, false);
+  if (step === 'tree') renderSkillTree(content, rerender);
+  else renderTrophyShop(content, rerender);
 
-  body.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
-    UI.rebirthTab = btn.dataset.tab;
-    rerender();
-  }));
-  const resetBtn = body.querySelector('#rebirthResetSkills');
-  if (resetBtn) resetBtn.addEventListener('click', () => {
+  const go = s => { UI.rebirthStep = s; rerender(); $('modal').querySelector('.modal-card').scrollTop = 0; };
+  body.querySelector('#rebirthBack')?.addEventListener('click', () => go(steps[idx - 1]));
+  body.querySelector('#rebirthNext')?.addEventListener('click', () => go(steps[idx + 1]));
+  body.querySelector('#rebirthResetSkills')?.addEventListener('click', () => {
     const refund = resetSkillTree();
     Sound.buy();
     notify(t('treeResetMsg', { n: refund }), 'gold', ['tree']);
@@ -1009,7 +1010,7 @@ function renderRebirthShop(body, got, rerender) {
     rerender();
     render();
   });
-  body.querySelector('#rebirthStart').addEventListener('click', () => {
+  body.querySelector('#rebirthStart')?.addEventListener('click', () => {
     finishRebirth();
     closeModal(true);
     refreshAll();
@@ -1018,15 +1019,8 @@ function renderRebirthShop(body, got, rerender) {
   });
 }
 
-function openSkillTree() {
-  const body = openModal('', true);
-  const rerender = () => renderSkillTree(body, rerender);
-  rerender();
-}
-
-// Skill-Tree als Hantel: Scheiben links und rechts, Stange in der Mitte.
-// Auf schmalen Bildschirmen steht die Hantel senkrecht (Raster gedreht).
-function renderSkillTree(el, rerender, withHeader = true) {
+// Skill-Tree (Schritt 1 der Wiedergeburt)
+function renderSkillTree(el, rerender) {
   const vertical = window.innerWidth < 720;
   const place = (x, y) => vertical ? [y, x] : [x, y]; // [Spalte, Zeile]
   const area = (x0, x1, y0, y1, cls) => {
@@ -1054,9 +1048,8 @@ function renderSkillTree(el, rerender, withHeader = true) {
   }[st];
 
   el.innerHTML = pix(`
-    ${withHeader ? `<h2>${t('treeTitle')}</h2>
-    <p class="muted">${t('treeIntro', { n: fmt(state.experience) })}</p>` : ''}
-    ${shopOpen() ? '' : shopClosedNote()}
+    <h3 class="rs-head">${t('treeTitle')}</h3>
+    <p class="muted">${t('treeIntro', { n: fmt(state.experience) })}</p>
     <div class="db-sides ${vertical ? 'vertical' : ''}"><span>${t('sideStrength')}</span><span class="muted small">${t('treeProgress', { n: owned, m: SKILLS.length })}</span><span>${t('sideEndurance')}</span></div>
     <div class="db-wrap">
       <div class="dumbbell ${vertical ? 'vertical' : ''}"
