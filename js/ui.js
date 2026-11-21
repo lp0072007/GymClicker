@@ -527,7 +527,7 @@ function renderEvent() {
   if (UI.eventPhase !== 'offer') {
     UI.eventPhase = 'offer';
     el.innerHTML = pix(`
-      <div class="comp-title">${eventName(e.type)} ${e.type === 'rhythm' ? difficultyBadge(e.difficulty) : ''}</div>
+      <div class="comp-title">${eventName(e.type)} ${difficultyBadge(e.difficulty)}</div>
       <p>${e.type === 'rhythm' ? t('evRhythmOffer') : t('evMaxOffer')}</p>
       <div class="comp-actions">
         <button class="btn btn-gold" data-ev-join>${t('evJoin')}</button>

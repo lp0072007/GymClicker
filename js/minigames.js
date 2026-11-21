@@ -219,43 +219,67 @@ const difficultyBadge = d => `<span class="diff-badge diff-${d}">${difficultyNam
 // --- Max-Versuch ---------------------------------------------------------------
 // Drei Versuche, das Gewicht steigt. Ein Zeiger pendelt über den Balken – Klick im grünen Feld = geschafft.
 // Jeder Versuch: kleineres Feld, schnellerer Zeiger. Daneben = Ende.
-
-const MAX_LIFTS = [
-  { weight: 1.10, zone: 0.24, speed: 0.9 },
-  { weight: 1.25, zone: 0.16, speed: 1.25 },
-  { weight: 1.40, zone: 0.10, speed: 1.6 },
-];
+// Drei Schwierigkeiten (zufällig beim Angebot): weight = Anteil am normalen Übungsgewicht,
+// zone = Breite des grünen Felds (Anteil am Balken), speed = Zeiger-Durchgänge pro Sekunde,
+// reward = Faktor auf die Gains-Belohnung.
+const MAX_LEVELS = {
+  easy: { reward: 1, lifts: [
+    { weight: 1.05, zone: 0.26, speed: 0.8 },
+    { weight: 1.15, zone: 0.20, speed: 1.0 },
+    { weight: 1.25, zone: 0.14, speed: 1.3 },
+  ] },
+  medium: { reward: 1.5, lifts: [
+    { weight: 1.10, zone: 0.20, speed: 1.0 },
+    { weight: 1.25, zone: 0.14, speed: 1.35 },
+    { weight: 1.40, zone: 0.09, speed: 1.7 },
+  ] },
+  hard: { reward: 2.5, lifts: [
+    { weight: 1.20, zone: 0.14, speed: 1.3 },
+    { weight: 1.40, zone: 0.09, speed: 1.7 },
+    { weight: 1.60, zone: 0.06, speed: 2.2 },
+  ] },
+};
 const MAX_TIMEOUT = 8; // Sekunden pro Versuch, dann zählt es als nicht geschafft
 
-function maxLiftKg(i) {
-  const ex = EXERCISES[D.strength.exercise];
-  return Math.round(ex.kg(D.strength.mass) * MAX_LIFTS[i].weight / 2.5) * 2.5;
+// Gewicht des i-ten Versuchs: unter 20 kg in 0,5-kg-Schritten (Kurzhanteln), sonst 2,5 kg (Scheiben).
+// Jeder Versuch ist mindestens einen Schritt schwerer als der vorige – sonst rundet es bei leichten Gewichten gleich.
+function maxLiftKg(lv, i) {
+  const base = EXERCISES[D.strength.exercise].kg(D.strength.mass);
+  const step = base < 20 ? 0.5 : 2.5;
+  let kg = 0;
+  for (let k = 0; k <= i; k++) kg = Math.max(kg + step, Math.round(base * lv.lifts[k].weight / step) * step);
+  return kg;
 }
 
-// Belohnung je geschafftem Versuch: Gains für 1, 2 bzw. 4 Minuten (plus ein paar Klicks, damit es früh auch zählt)
-const maxLiftReward = i => (D.gpsBase * 60 + D.clickPower * 30) * Math.pow(2, i);
+// Belohnung je geschafftem Versuch: Gains für 1, 2 bzw. 4 Minuten (plus ein paar Klicks, damit es früh auch zählt),
+// mal dem Faktor der Schwierigkeit
+const maxLiftReward = (i, lv) => (D.gpsBase * 60 + D.clickPower * 30) * Math.pow(2, i) * lv.reward;
+
+const currentLift = e => e.max.lv.lifts[e.max.lift];
 
 function startMaxAttempt(e) {
-  e.max = { lift: 0, made: 0, gained: 0, stage: 'aim', start: nowSec(), zoneAt: 0, until: 0 };
+  const lv = MAX_LEVELS[e.difficulty] || MAX_LEVELS.easy;
+  e.max = { lv, lift: 0, made: 0, gained: 0, stage: 'aim', start: nowSec(), zoneAt: 0, until: 0 };
+  $('eventBox').classList.add('wide');
   newMaxLift(e);
 }
 
 function newMaxLift(e) {
   const m = e.max;
-  const lift = MAX_LIFTS[m.lift];
+  const lift = currentLift(e);
   m.stage = 'aim';
   m.start = nowSec();
   m.zoneAt = lift.zone / 2 + Math.random() * (1 - lift.zone); // Mitte des grünen Felds
   $('eventBox').innerHTML = pix(`
-    <div class="comp-title">${t('evMaxTitle')}</div>
-    <p>${t('evMaxLift', { n: m.lift + 1, kg: fmtKg(maxLiftKg(m.lift)) })}</p>
+    <div class="comp-title">${t('evMaxTitle')} ${difficultyBadge(e.difficulty)}</div>
+    <p>${t('evMaxLift', { n: m.lift + 1, kg: fmtKg(maxLiftKg(m.lv, m.lift)) })}</p>
     <div class="mx-bar"><span class="mx-zone" style="left:${(m.zoneAt - lift.zone / 2) * 100}%; width:${lift.zone * 100}%"></span><span class="mx-needle" id="mgNeedle"></span></div>
     <small id="mgResult" class="muted">${t('evMaxHint')}</small>`);
 }
 
 // Zeiger pendelt gleichmäßig hin und her (0 … 1)
 function maxNeedle(e) {
-  const lift = MAX_LIFTS[e.max.lift];
+  const lift = currentLift(e);
   const phase = ((nowSec() - e.max.start) * lift.speed) % 2;
   return phase < 1 ? phase : 2 - phase;
 }
@@ -267,7 +291,7 @@ function updateMax(e) {
     $('mgNeedle').style.left = (maxNeedle(e) * 100) + '%';
     if (now - m.start > MAX_TIMEOUT) resolveMaxLift(e, false);
   } else if (m.stage === 'shown' && now >= m.until) {
-    if (m.failed || m.lift >= MAX_LIFTS.length - 1) finishMax(e);
+    if (m.failed || m.lift >= m.lv.lifts.length - 1) finishMax(e);
     else { m.lift++; newMaxLift(e); }
   } else if (m.stage === 'done' && now >= m.until) {
     endMinigame();
@@ -276,7 +300,7 @@ function updateMax(e) {
 
 function maxTap(e) {
   if (e.max.stage !== 'aim') return;
-  const lift = MAX_LIFTS[e.max.lift];
+  const lift = currentLift(e);
   resolveMaxLift(e, Math.abs(maxNeedle(e) - e.max.zoneAt) <= lift.zone / 2);
 }
 
@@ -289,7 +313,7 @@ function resolveMaxLift(e, success) {
   res.classList.toggle('mx-hit', success);
   res.classList.toggle('mx-miss', !success);
   if (success) {
-    const g = maxLiftReward(m.lift);
+    const g = maxLiftReward(m.lift, m.lv);
     m.made++;
     m.gained += g;
     addGains(g);
@@ -306,7 +330,8 @@ function finishMax(e) {
   const m = e.max;
   m.stage = 'done';
   m.until = nowSec() + 1.5;
-  if (m.made === MAX_LIFTS.length) state.maxRecords++;
+  const all = m.made === m.lv.lifts.length;
+  if (all) state.maxRecords++;
   notify(t('maxResult', { n: m.made, g: fmt(m.gained) }), m.made ? 'gold' : '', ['dumbbell']);
-  if (m.made === MAX_LIFTS.length) Sound.win();
+  if (all) Sound.win();
 }

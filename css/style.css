@@ -338,9 +338,9 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .rh-tap.miss { background: #ff5d5d; }
 
 /* Max-Versuch: Balken mit grünem Feld und pendelndem Zeiger */
-.mx-bar { position: relative; height: 22px; margin: 10px 6px 8px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; overflow: hidden; }
+.mx-bar { position: relative; height: 46px; margin: 12px 10px 12px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; overflow: hidden; }
 .mx-zone { position: absolute; top: 0; bottom: 0; background: rgba(76, 209, 138, .55); border-left: 2px solid #4cd18a; border-right: 2px solid #4cd18a; }
-.mx-needle { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: #ffffff; box-shadow: 0 0 6px #ffffff; }
+.mx-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #ffffff; box-shadow: 0 0 6px #ffffff; }
 .mx-hit { color: #4cd18a !important; font-weight: 700; }
 .mx-miss { color: #ff8a8a !important; font-weight: 700; }
 .comp-countdown { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 1; color: #ffd34d; animation: popIn .3s; }
