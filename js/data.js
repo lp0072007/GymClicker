@@ -201,7 +201,7 @@ applyTexts(SKILLS, 'skills');
 const hourNow = () => new Date().getHours();
 
 const ACHIEVEMENTS = [
-  { id: 'click1',     icon: '👆', px: ['finger'],               check: s => s.allTimeClicks >= 1 },
+  { id: 'click1',     icon: 'Ⅰ',  px: ['roman1'],               check: s => s.allTimeClicks >= 1 },
   { id: 'click1k',    icon: '💪', px: ['arm'],                  check: s => s.allTimeClicks >= 1000 },
   { id: 'click10k',   icon: '🔥', px: ['flame'],                check: s => s.allTimeClicks >= 1e4 },
   { id: 'click100k',  icon: '🦍', px: ['flame', '#4aa3df'],     check: s => s.allTimeClicks >= 1e5 },

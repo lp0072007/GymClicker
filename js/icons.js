@@ -223,9 +223,16 @@ const ICON_DRAW = {
       s.rect(6, 16, 8, 2, '#8a5a2b');
     });
   },
-  finger(s) {
-    s.part(() => { s.rect(8, 2, 3, 9, '#f2b98a'); s.rect(5, 9, 10, 8, '#f2b98a'); });
-    s.rect(6, 12, 8, 1, '#cf8a5a');
+  // Römische Eins „I“ in Gold mit Serifen – für „Erste Wiederholung“
+  roman1(s, c = '#ffd34d') {
+    s.part(() => {
+      s.rect(5, 3, 10, 3, c);   // Serife oben
+      s.rect(8, 6, 4, 8, c);    // Stamm
+      s.rect(5, 14, 10, 3, c);  // Serife unten
+    });
+    s.rect(5, 3, 10, 1, lighten(c, 0.5));
+    s.rect(8, 6, 1, 8, lighten(c, 0.5));
+    s.rect(5, 16, 10, 1, darken(c, 0.75));
   },
   flame(s, c = '#ff7a1a') {
     s.part(() => {
