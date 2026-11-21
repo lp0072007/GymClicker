@@ -101,6 +101,7 @@
     evRhythmTitle: 'Serie a ritmo',
     evRhythmOffer: 'Ascolta il ritmo e poi ripetilo cliccando. Più sei preciso, più forte sarà il boost flow per i tuoi clic!',
     evListen: 'Ascolta …',
+    evYourTurnIn: 'Tocca a te tra …',
     evYourTurn: 'Tocca a te – clicca a ritmo!',
     evRhythmResult: 'Perfetti {p} · Buoni {g} · Mancati {m}',
     flowName: 'Flow',

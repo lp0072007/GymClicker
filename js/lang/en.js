@@ -100,6 +100,7 @@
     evRhythmTitle: 'Rhythm Set',
     evRhythmOffer: 'Listen to the beat, then click it back. The more precise you are, the stronger the flow boost for your clicks!',
     evListen: 'Listen …',
+    evYourTurnIn: 'Your turn in …',
     evYourTurn: 'Your turn – click to the beat!',
     evRhythmResult: 'Perfect {p} · Good {g} · Missed {m}',
     flowName: 'Flow',

@@ -315,17 +315,19 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .competition .btn { margin-bottom: 6px; }
 .comp-actions { display: flex; justify-content: center; gap: 8px; }
 .event-box { border-color: #4aa3df; animation: none; }
+.event-box.wide { width: min(720px, calc(100% - 24px)); }
+.rh-count { margin: -4px 0 2px; }
 .event-box.active { pointer-events: none; }
 
 /* Rhythmus-Satz: Balken mit Raster, Schlägen, Abspielkopf und den eigenen Klicks */
-.rh-bar { position: relative; height: 28px; margin: 10px 6px 6px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; }
+.rh-bar { position: relative; height: 46px; margin: 12px 10px 14px; background: #22262e; border: 1px solid #3a4150; border-radius: 6px; }
 .rh-tick { position: absolute; top: 4px; bottom: 4px; width: 1px; background: #3a4150; }
-.rh-beat { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #4a5566; border: 2px solid #8fa3b8; transition: transform .1s; }
+.rh-beat { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #4a5566; border: 2px solid #8fa3b8; transition: transform .1s; }
 .rh-beat.on { background: #ffd34d; border-color: #fff1a0; transform: scale(1.35); }
 .rh-beat.hit { border-color: #4cd18a; }
-.rh-head { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ff7a1a; box-shadow: 0 0 6px #ff7a1a; }
+.rh-head { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #ff7a1a; box-shadow: 0 0 6px #ff7a1a; }
 .rh-head.idle { opacity: .35; }
-.rh-tap { position: absolute; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 1px; }
+.rh-tap { position: absolute; bottom: -11px; width: 8px; height: 8px; margin-left: -4px; border-radius: 1px; }
 .rh-tap.perfect { background: #ffd34d; }
 .rh-tap.good { background: #4cd18a; }
 .rh-tap.miss { background: #ff5d5d; }

@@ -107,6 +107,7 @@
     evRhythmTitle: 'Rhythmus-Satz',
     evRhythmOffer: 'Hör dir den Takt an und klick ihn danach nach. Je genauer, desto stärker der Flow-Boost für deine Klicks!',
     evListen: 'Hör zu …',
+    evYourTurnIn: 'Du bist dran in …',
     evYourTurn: 'Jetzt du – klick im Takt!',
     evRhythmResult: 'Perfekt {p} · Gut {g} · Daneben {m}',
     flowName: 'Flow',

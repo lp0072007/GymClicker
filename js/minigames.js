@@ -45,27 +45,30 @@ function minigameTap() {
 
 function endMinigame() {
   cancelAnimationFrame(MG.raf);
+  $('eventBox').classList.remove('wide');
   finishEvent();
   render();
 }
 
 // --- Rhythmus-Satz -----------------------------------------------------------
-// Ein Muster aus 8 Feldern à 0,5 s (= 4 Sekunden) mit 4–6 Schlägen. Erst hören, dann nachklicken.
+// Ein Muster aus 10 Feldern à 0,6 s (= 6 Sekunden) mit 4–5 Schlägen. Nie zwei Schläge direkt
+// hintereinander und keiner auf dem ersten Feld – so bleibt Zeit zwischen den Pumpern.
+// Ablauf: anhören → „Du bist dran in 3, 2, 1“ → nachklicken.
 
-const RHYTHM_STEP = 0.5;
-const RHYTHM_SLOTS = 8;
+const RHYTHM_STEP = 0.6;
+const RHYTHM_SLOTS = 10;
 const RHYTHM_PERFECT = 0.10;   // ± Sekunden für „perfekt“ (Mausklicks haben immer etwas Verzögerung)
 const RHYTHM_GOOD = 0.22;      // ± Sekunden für „gut“
 const RHYTHM_LEAD = 1.0;       // Vorlauf, bevor das Muster startet
-const RHYTHM_GAP = 1.2;        // Pause zwischen Anhören und Nachmachen
+const RHYTHM_GAP = 3;          // Countdown zwischen Anhören und Nachmachen (3 – 2 – 1)
 const FLOW_TIME = 20;
 
 function makeRhythmPattern() {
-  const beats = [0];
-  const count = 4 + Math.floor(Math.random() * 3);
+  const beats = [];
+  const count = 4 + Math.floor(Math.random() * 2);
   while (beats.length < count) {
-    const slot = 1 + Math.floor(Math.random() * (RHYTHM_SLOTS - 1));
-    if (!beats.includes(slot)) beats.push(slot);
+    const slot = 1 + Math.floor(Math.random() * (RHYTHM_SLOTS - 1)); // Feld 1 … 9, nie gleich auf dem ersten
+    if (!beats.some(b => Math.abs(b - slot) < 2)) beats.push(slot);  // mindestens ein Feld Abstand
   }
   return beats.sort((a, b) => a - b);
 }
@@ -82,9 +85,11 @@ function startRhythm(e) {
   const r = e.rhythm;
   const ticks = Array.from({ length: RHYTHM_SLOTS }, (_, i) => `<span class="rh-tick" style="left:${i / RHYTHM_SLOTS * 100}%"></span>`).join('');
   const beats = r.pattern.map((slot, i) => `<span class="rh-beat" data-beat="${i}" style="left:${slot / RHYTHM_SLOTS * 100}%"></span>`).join('');
+  $('eventBox').classList.add('wide');
   $('eventBox').innerHTML = pix(`
     <div class="comp-title">${t('evRhythmTitle')}</div>
     <p id="mgHint">${t('evListen')}</p>
+    <div id="mgCount" class="comp-countdown rh-count" hidden></div>
     <div class="rh-bar">${ticks}${beats}<span id="mgTaps"></span><span class="rh-head" id="mgHead"></span></div>
     <small id="mgResult" class="muted"></small>`);
 }
@@ -127,9 +132,26 @@ function updateRhythm(e) {
 
   if (now >= r.listen + r.len && r.stage === 'listen') { // auch wenn das Update erst später kommt
     r.stage = 'gap';
-    $('mgHint').textContent = t('evYourTurn');
+    $('mgHint').textContent = t('evYourTurnIn');
+    $('mgCount').hidden = false;
   }
-  if (now >= r.repeat && r.stage === 'gap') r.stage = 'repeat';
+  // Countdown „Du bist dran in 3 – 2 – 1“, jede Sekunde ein Ton
+  if (r.stage === 'gap') {
+    const n = Math.max(1, Math.ceil(r.repeat - now));
+    if (r.countShown !== n) {
+      r.countShown = n;
+      const el = $('mgCount');
+      el.textContent = n;
+      el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; // jede Zahl ploppt neu auf
+      Sound.countdown();
+    }
+  }
+  if (now >= r.repeat && r.stage === 'gap') {
+    r.stage = 'repeat';
+    $('mgCount').hidden = true;
+    $('mgHint').textContent = t('evYourTurn');
+    Sound.compGo();
+  }
   if (r.stage === 'repeat' && now >= r.repeat + r.len + RHYTHM_GOOD) finishRhythm(e);
 }
 
