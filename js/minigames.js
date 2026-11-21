@@ -55,39 +55,50 @@ function endMinigame() {
 // hintereinander und keiner auf dem ersten Feld – so bleibt Zeit zwischen den Pumpern.
 // Ablauf: anhören → „Du bist dran in 3, 2, 1“ → nachklicken.
 
-const RHYTHM_STEP = 0.6;
-const RHYTHM_SLOTS = 10;
-const RHYTHM_PERFECT = 0.10;   // ± Sekunden für „perfekt“ (Mausklicks haben immer etwas Verzögerung)
-const RHYTHM_GOOD = 0.22;      // ± Sekunden für „gut“
+// Drei Schwierigkeiten, zufällig beim Angebot gewählt (siehe offerEvent in game.js):
+//   step = Länge eines Felds (s), slots = Felder im Takt, beats = [min, max] Schläge,
+//   spacing = Mindestabstand zwischen Schlägen in Feldern (2 = nie direkt hintereinander),
+//   perfect/good = ± Sekunden Toleranz, maxMult = Flow-Boost bei 100 % Genauigkeit
+const RHYTHM_LEVELS = {
+  easy:   { step: 0.6,  slots: 11, beats: [4, 5], spacing: 2, perfect: 0.10, good: 0.22, maxMult: 6 },
+  medium: { step: 0.45, slots: 14, beats: [5, 6], spacing: 2, perfect: 0.09, good: 0.18, maxMult: 8 },
+  hard:   { step: 0.4,  slots: 14, beats: [6, 8], spacing: 1, perfect: 0.07, good: 0.14, maxMult: 10 },
+};
 const RHYTHM_LEAD = 1.0;       // Vorlauf, bevor das Muster startet
 const RHYTHM_GAP = 3;          // Countdown zwischen Anhören und Nachmachen (3 – 2 – 1)
 const FLOW_TIME = 20;
 
-function makeRhythmPattern() {
-  const beats = [];
-  const count = 4 + Math.floor(Math.random() * 2);
-  while (beats.length < count) {
-    const slot = 1 + Math.floor(Math.random() * (RHYTHM_SLOTS - 1)); // Feld 1 … 9, nie gleich auf dem ersten
-    if (!beats.some(b => Math.abs(b - slot) < 2)) beats.push(slot);  // mindestens ein Feld Abstand
+// Zufälliges Muster mit garantiertem Mindestabstand: k Plätze aus den „gestauchten“ Feldern ziehen und
+// danach jeden Schlag um (spacing − 1) × seine Nummer nach hinten schieben. Feld 0 bleibt immer frei.
+// (Einfach nacheinander zufällig setzen kann sich festfahren, wenn kein passendes Feld mehr übrig ist.)
+function makeRhythmPattern(lv) {
+  const count = lv.beats[0] + Math.floor(Math.random() * (lv.beats[1] - lv.beats[0] + 1));
+  const room = (lv.slots - 1) - (count - 1) * (lv.spacing - 1); // Felder 1 … slots−1, gestaucht
+  const picks = [];
+  while (picks.length < count) {
+    const p = Math.floor(Math.random() * room);
+    if (!picks.includes(p)) picks.push(p);
   }
-  return beats.sort((a, b) => a - b);
+  return picks.sort((a, b) => a - b).map((p, i) => 1 + p + i * (lv.spacing - 1));
 }
 
 function startRhythm(e) {
-  const len = RHYTHM_SLOTS * RHYTHM_STEP;
+  const lv = RHYTHM_LEVELS[e.difficulty] || RHYTHM_LEVELS.easy;
+  const len = lv.slots * lv.step;
   const listen = nowSec() + RHYTHM_LEAD;
   e.rhythm = {
-    pattern: makeRhythmPattern(),
+    lv,
+    pattern: makeRhythmPattern(lv),
     listen, repeat: listen + len + RHYTHM_GAP, len,
     taps: [],            // { at, beat (Index oder -1), rating: 'perfect' | 'good' | 'miss' }
     lastSlot: null, stage: 'listen', resultUntil: 0,
   };
   const r = e.rhythm;
-  const ticks = Array.from({ length: RHYTHM_SLOTS }, (_, i) => `<span class="rh-tick" style="left:${i / RHYTHM_SLOTS * 100}%"></span>`).join('');
-  const beats = r.pattern.map((slot, i) => `<span class="rh-beat" data-beat="${i}" style="left:${slot / RHYTHM_SLOTS * 100}%"></span>`).join('');
+  const ticks = Array.from({ length: lv.slots }, (_, i) => `<span class="rh-tick" style="left:${i / lv.slots * 100}%"></span>`).join('');
+  const beats = r.pattern.map((slot, i) => `<span class="rh-beat" data-beat="${i}" style="left:${slot / lv.slots * 100}%"></span>`).join('');
   $('eventBox').classList.add('wide');
   $('eventBox').innerHTML = pix(`
-    <div class="comp-title">${t('evRhythmTitle')}</div>
+    <div class="comp-title">${t('evRhythmTitle')} ${difficultyBadge(e.difficulty)}</div>
     <p id="mgHint">${t('evListen')}</p>
     <div id="mgCount" class="comp-countdown rh-count" hidden></div>
     <div class="rh-bar">${ticks}${beats}<span id="mgTaps"></span><span class="rh-head" id="mgHead"></span></div>
@@ -98,7 +109,7 @@ function updateRhythm(e) {
   const r = e.rhythm;
   const now = nowSec();
   const head = $('mgHead');
-  const slotLen = RHYTHM_STEP;
+  const slotLen = r.lv.step;
 
   // Ergebnis anzeigen, dann fertig
   if (r.stage === 'result') {
@@ -107,7 +118,7 @@ function updateRhythm(e) {
   }
 
   const inListen = now >= r.listen && now < r.listen + r.len;
-  const inRepeat = now >= r.repeat && now < r.repeat + r.len + RHYTHM_GOOD;
+  const inRepeat = now >= r.repeat && now < r.repeat + r.len + r.lv.good;
   const start = inRepeat || now >= r.repeat ? r.repeat : r.listen;
   const pos = Math.min(1, Math.max(0, (now - start) / r.len));
   head.style.left = (pos * 100) + '%';
@@ -152,7 +163,7 @@ function updateRhythm(e) {
     $('mgHint').textContent = t('evYourTurn');
     Sound.compGo();
   }
-  if (r.stage === 'repeat' && now >= r.repeat + r.len + RHYTHM_GOOD) finishRhythm(e);
+  if (r.stage === 'repeat' && now >= r.repeat + r.len + r.lv.good) finishRhythm(e);
 }
 
 function rhythmTap(e) {
@@ -163,10 +174,10 @@ function rhythmTap(e) {
   let best = -1, bestDelta = Infinity;
   r.pattern.forEach((slot, i) => {
     if (r.taps.some(tp => tp.beat === i)) return;
-    const d = Math.abs(at - slot * RHYTHM_STEP);
+    const d = Math.abs(at - slot * r.lv.step);
     if (d < bestDelta) { bestDelta = d; best = i; }
   });
-  const rating = bestDelta <= RHYTHM_PERFECT ? 'perfect' : bestDelta <= RHYTHM_GOOD ? 'good' : 'miss';
+  const rating = bestDelta <= r.lv.perfect ? 'perfect' : bestDelta <= r.lv.good ? 'good' : 'miss';
   const tap = { at, beat: rating === 'miss' ? -1 : best, rating };
   r.taps.push(tap);
   const pos = Math.min(1, Math.max(0, at / r.len)) * 100;
@@ -186,7 +197,7 @@ function finishRhythm(e) {
   $('mgHint').textContent = t('evRhythmResult', { p: perfect, g: good, m: missed + extra });
   if (missed === 0 && extra === 0) state.rhythmClean++;
   if (accuracy >= 0.5) {
-    const mult = Math.round(2 + 4 * accuracy);
+    const mult = Math.round(2 + (r.lv.maxMult - 2) * accuracy); // schwerer = höherer Boost möglich
     // Ein laufender stärkerer Boost (z. B. Pre-Workout) wird nicht überschrieben
     if (!runtime.clickBuff || runtime.clickBuff.mult <= mult) {
       runtime.clickBuff = { name: t('flowName'), mult, timeLeft: FLOW_TIME };
@@ -200,6 +211,10 @@ function finishRhythm(e) {
     Sound.lose();
   }
 }
+
+// Kleines farbiges Schild mit der Schwierigkeit
+const difficultyName = d => (d === 'hard' ? t('diffHard') : d === 'medium' ? t('diffMedium') : t('diffEasy'));
+const difficultyBadge = d => `<span class="diff-badge diff-${d}">${difficultyName(d)}</span>`;
 
 // --- Max-Versuch ---------------------------------------------------------------
 // Drei Versuche, das Gewicht steigt. Ein Zeiger pendelt über den Balken – Klick im grünen Feld = geschafft.

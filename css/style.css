@@ -317,6 +317,11 @@ h3 { font-size: 14px; margin: 18px 0 6px; }
 .event-box { border-color: #4aa3df; animation: none; }
 .event-box.wide { width: min(720px, calc(100% - 24px)); }
 .rh-count { margin: -4px 0 2px; }
+.diff-badge { display: inline-block; vertical-align: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 99px;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #11131a; }
+.diff-easy { background: #4cd18a; }
+.diff-medium { background: #ffd34d; }
+.diff-hard { background: #ff5d5d; }
 .event-box.active { pointer-events: none; }
 
 /* Rhythmus-Satz: Balken mit Raster, Schlägen, Abspielkopf und den eigenen Klicks */

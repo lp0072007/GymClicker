@@ -656,9 +656,15 @@ function tickEvents(dt) {
   }
 }
 
+// Schwierigkeit zufällig: leicht 45 %, mittel 35 %, schwer 20 %
+function randomDifficulty() {
+  const r = Math.random();
+  return r < 0.45 ? 'easy' : r < 0.8 ? 'medium' : 'hard';
+}
+
 function offerEvent() {
   state.lastEventType = state.lastEventType === 'rhythm' ? 'max' : 'rhythm';
-  runtime.event = { type: state.lastEventType, phase: 'offer', timeLeft: EVENT_OFFER_TIME };
+  runtime.event = { type: state.lastEventType, phase: 'offer', timeLeft: EVENT_OFFER_TIME, difficulty: randomDifficulty() };
   notify(t('evNew', { name: eventName(runtime.event.type) }), 'gold', eventIcon(runtime.event.type));
   Sound.compOffer();
 }
