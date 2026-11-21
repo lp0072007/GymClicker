@@ -312,10 +312,10 @@ function drawPlateSide(s, x, y, r, color = PAL.plateBlack, ring = PAL.plateRing)
 // die größte hinten, die kleineren davor – man sieht sie als farbige Ringe (wie Bumper-Plates).
 // Am Anfang hängt nur eine kleine Scheibe dran, als Bodybuilder vier.
 const PLATES = {
-  xs: { r: 3.8, c: '#3fa56f', ring: '#2b7a4f' },   // grün – leicht
-  m:  { r: 5.0, c: '#e8b400', ring: '#a87f00' },   // gelb
-  l:  { r: 6.2, c: '#2f6fed', ring: '#1f4fb0' },   // blau
-  xl: { r: 7.2, c: '#d83a3a', ring: '#9c2424' },   // rot – schwer
+  xs: { r: 3.6, c: '#3fa56f', ring: '#2b7a4f' },   // grün – leicht
+  m:  { r: 5.1, c: '#e8b400', ring: '#a87f00' },   // gelb
+  l:  { r: 6.6, c: '#2f6fed', ring: '#1f4fb0' },   // blau
+  xl: { r: 8.1, c: '#d83a3a', ring: '#9c2424' },   // rot – schwer
 };
 // [ab Muskelmasse, Scheiben von hinten nach vorne]
 const PLATE_LOADOUTS = [
@@ -337,14 +337,22 @@ function plateLoadout(t) {
 }
 
 // scale: kleiner bei der Kurzhantel; far: hintere Hand (dunkler, liegt im Schatten)
-// Hintere Scheiben sind leicht versetzt (wie ein schräg angesehener Münzstapel), damit man jede einzelne sieht
+// Alle Scheiben sitzen genau mittig auf dem Stangenende: hinten die größte, davor die kleineren.
+// Die hinteren sieht man als farbige Ringe, nur die vorderste hat die Details (Innenring, Stangenende).
 function drawLoadedPlates(s, x, y, d, scale = 1, far = false) {
   const plates = plateLoadout(d.t);
-  plates.forEach((id, i) => {
-    const p = PLATES[id];
-    const back = plates.length - 1 - i; // 0 = vorderste Scheibe (in der Hand)
-    drawPlateSide(s, x - back * 1.6 * scale, y - back * 0.8 * scale, p.r * scale,
-      far ? darken(p.c, 0.6) : p.c, far ? darken(p.ring, 0.6) : p.ring);
+  const col = c => (far ? darken(c, 0.6) : c);
+  // Ein einziges Teil → nur ein dunkler Außenrand um den ganzen Stapel; zwischen den Scheiben trennt
+  // eine feine Kante in der dunkleren Farbe der jeweils vorderen Scheibe.
+  s.part(() => {
+    plates.forEach((id, i) => {
+      const p = PLATES[id], r = p.r * scale;
+      s.disc(x, y, r, col(p.c));
+      if (i > 0) drawRing(s, x, y, r, col(p.ring));
+    });
+    const front = PLATES[plates[plates.length - 1]], r = front.r * scale;
+    if (r >= 3) drawRing(s, x, y, r * 0.55, col(front.ring)); // Innenring der vordersten Scheibe
+    s.disc(x, y, Math.max(1, r * 0.22), PAL.steel);           // Stangenende
   });
 }
 
