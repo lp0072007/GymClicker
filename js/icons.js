@@ -27,27 +27,27 @@ function drawPixelGrid(s, rows, colors) {
   });
 }
 
-// 20 × 20: eingerollte Faust oben (Fingerfalten zeigen zum Bizeps), Unterarm senkrecht, Bizeps-Kuppe,
-// Oberarm läuft links aus dem Bild – so sieht man, dass da noch eine Schulter dranhängt
+// 20 × 20: Faust oben, Unterarm senkrecht, runde Bizeps-Kuppe mit Licht, Ellbogen-Falte (d) zwischen
+// Bizeps und Unterarm, Oberarm läuft links aus dem Bild.
 const ARM_GRID = [
   '....................',
-  '....................',
-  '............sssss...',
-  '..........sssssssd..',
-  '..........kkkssssd..',
-  '..........sssssssd..',
-  '..........kkkssssd..',
-  '...........sssssd...',
-  '.....hhhh.o.ssssd...',
-  '....hhssss..ssssd...',
-  '...hssssss..ssssd...',
-  '..sssssssss.ssssd...',
+  '..........sssss.....',
+  '.........sssssssd...',
+  '.........skkksssd...',
+  '.........sssssssd...',
+  '.........skkksssd...',
+  '..........sssssd....',
+  '...hhh.....ssssd....',
+  '..hhsss....ssssd....',
+  '.hssssss...sssssd...',
+  '.hsssssss.ssssssd...',
+  'hsssssssssdssssssd..',
+  'sssssssssssssssssd..',
+  'sssssssssssssssssd..',
   'ssssssssssssssssd...',
-  'ssssssssssssssssd...',
-  'sssssssssssssssdd...',
-  'dddssssssssssddd....',
+  'dssssssssssssssdd...',
+  '.ddssssssssssdd.....',
   '...dddddddddd.......',
-  '....................',
   '....................',
   '....................',
 ];
@@ -161,6 +161,52 @@ const LEG_GRID = [
   '......ccccclccc.....',
   '......ccccccccccc...',
   '......wwwwwwwwwww...',
+  '....................',
+];
+
+const CROWN_GRID = [
+  '....................',
+  '....................',
+  '..w......ww......w..',
+  '..g......gg......g..',
+  '..gg....gggg....gg..',
+  '..hgg..gggggg..ggG..',
+  '..hgggggggggggggggG.',
+  '..hggggggggggggggG..',
+  '..hggggggggggggggG..',
+  '..GGGGGGGGGGGGGGGG..',
+  '..gggrrggbbggeeggg..',
+  '..gggrrggbbggeeggg..',
+  '..GGGGGGGGGGGGGGGG..',
+  '..hggggggggggggggG..',
+  '...GGGGGGGGGGGGGG...',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+];
+
+const DUMBBELL_GRID = [
+  '....................',
+  '....................',
+  '....................',
+  '....hcC......hcC....',
+  '....hcC......hcC....',
+  '....hcC......hcC....',
+  '..cChcC......hcCcC..',
+  '..cChcC......hcCcC..',
+  '..cChcC......hcCcC..',
+  'mmcChcCmmmmmmhcCcCmm',
+  'MMcChcCMMMMMMhcCcCMM',
+  '..cChcC......hcCcC..',
+  '..cChcC......hcCcC..',
+  '..cChcC......hcCcC..',
+  '....hcC......hcC....',
+  '....hcC......hcC....',
+  '....hcC......hcC....',
+  '....................',
+  '....................',
   '....................',
 ];
 
@@ -286,12 +332,8 @@ const ICON_DRAW = {
     s.part(() => s.disc(10, 13, 5, c));
     drawRing(s, 10, 13, 3, darken(c));
   },
-  crown(s) {
-    s.part(() => {
-      s.rect(3, 9, 14, 7, '#ffd34d');
-      for (const x of [3, 10, 17]) s.limb(x, 10, x, 4, 1.2, 1, '#ffd34d');
-    });
-    s.set(6, 12, '#d83a3a'); s.set(10, 12, '#2f6fed'); s.set(14, 12, '#4cd18a');
+  crown(s) { // Krone mit drei Zacken, Perlen und drei Edelsteinen
+    drawPixelGrid(s, CROWN_GRID, { g: '#ffd34d', G: '#c99a00', h: '#fff1a0', w: '#f4f4f4', r: '#e03a3a', b: '#2f6fed', e: '#3fc47a' });
   },
   chicken(s) {
     s.part(() => { s.disc(9, 11, 5, '#f2f2f2'); s.disc(13, 6, 3, '#f2f2f2'); s.rect(12, 2, 3, 2, '#d83a3a'); });
@@ -383,12 +425,8 @@ const ICON_DRAW = {
     s.rect(4, 13, 2, 2, '#ffe08a'); s.rect(9, 13, 2, 2, '#ffe08a');
     s.disc(16, 2, 1.2, '#cfd3d8');
   },
-  dumbbell(s, c = '#202329') {
-    s.part(() => {
-      s.rect(5, 9, 10, 2, '#b4bcc7');
-      s.rect(2, 5, 3, 10, c); s.rect(15, 5, 3, 10, c);
-      s.rect(5, 7, 2, 6, c); s.rect(13, 7, 2, 6, c);
-    });
+  dumbbell(s, c = '#59606d') { // Hantel: große Scheiben innen, kleine außen, Stange mit Enden
+    drawPixelGrid(s, DUMBBELL_GRID, { c, C: darken(c, 0.7), h: lighten(c, 0.35), m: '#c9cfd8', M: '#8a919c' });
   },
   tree(s) {
     s.part(() => {
