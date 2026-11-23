@@ -52,6 +52,118 @@ const ARM_GRID = [
   '....................',
 ];
 
+// Sanduhr, Pokal, Geldsack, Bein: Pixel für Pixel (20 × 20). Buchstaben = Farben, siehe die jeweilige Funktion.
+const HOURGLASS_GRID = [
+  '....................',
+  '..wwwwwwwwwwwwwwww..',
+  '..WWWWWWWWWWWWWWWW..',
+  '...giiiiiiiiiiiig...',
+  '...giiiiiiiiiiiig...',
+  '....gssssssssssg....',
+  '.....gssssssssg.....',
+  '......gssssssg......',
+  '.......gssssg.......',
+  '........gssg........',
+  '........gisg........',
+  '.......giisig.......',
+  '......giiisiig......',
+  '.....giiiisiiig.....',
+  '....giiiissiiiig....',
+  '...gisssssssssssg...',
+  '...gSSSSSSSSSSSSg...',
+  '..WWWWWWWWWWWWWWWW..',
+  '..wwwwwwwwwwwwwwww..',
+  '....................',
+];
+const TROPHY_GRID = [
+  '....................',
+  '...gggggggggggggg...',
+  '.gggghhgggggggggGgg.',
+  'g..ghhggggggggggG..g',
+  'g..ghhggggggggggG..g',
+  'g..ghhggggggggggG..g',
+  '.g..ghggggggggggG.g.',
+  '..g.ghgggggggggGG.g.',
+  '...ggghggggggggGgg..',
+  '.....ghgggggggGG....',
+  '......gggggggGG.....',
+  '........gggGG.......',
+  '.........gG.........',
+  '.........gG.........',
+  '........gggG........',
+  '......gggggGGG......',
+  '.....bbbbbbbbbb.....',
+  '.....bBBBpBBBBb.....',
+  '.....bbbbbbbbbb.....',
+  '....................',
+];
+const BAG_GRID = [
+  '....................',
+  '.......bb...bb......',
+  '........bbbbb.......',
+  '.........rrr........',
+  '........rrrrr.......',
+  '.......bbbbbbb......',
+  '.....bbbbbbbbbbb....',
+  '....bhhbbbbbbbbbB...',
+  '...bhhbbbbbbbbbbBB..',
+  '...bhbbbbbbbbbbbbB..',
+  '..bhbbbbbbbbbbbbbBB.',
+  '..bhbbbbbbbbbbbbbBB.',
+  '..bbbbbbbbbbbbbbbBB.',
+  '..bbbbbbbbbbbbbbbBB.',
+  '...bbbbbbbbbbbbbBB..',
+  '...bbbbbbbbbbbbbBB..',
+  '....bbbbbbbbbbbBB...',
+  '......BBBBBBBBB.....',
+  '....................',
+  '....................',
+];
+const DOLLAR_GRID = [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '..........d.........',
+  '.........dddd.......',
+  '........d.d.........',
+  '........d.d.........',
+  '.........ddd........',
+  '..........d.d.......',
+  '..........d.d.......',
+  '........dddd........',
+  '..........d.........',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+];
+const LEG_GRID = [
+  '....................',
+  '....ppppppppp.......',
+  '....ppppppppP.......',
+  '....pppppppPP.......',
+  '....hsssssssS.......',
+  '....hsssssssS.......',
+  '.....hssssssS.......',
+  '.....hsssssS........',
+  '......sssssS........',
+  '.....hssssssS.......',
+  '....hsssssssS.......',
+  '....hsssssssS.......',
+  '.....hssssssS.......',
+  '......hssssS........',
+  '.......sssS.........',
+  '.......kkkk.........',
+  '......ccccclccc.....',
+  '......ccccccccccc...',
+  '......wwwwwwwwwww...',
+  '....................',
+];
+
 const ICON_DRAW = {
   glove(s, c = '#8a5cff') {
     s.part(() => {
@@ -111,8 +223,9 @@ const ICON_DRAW = {
     s.part(() => { s.disc(9, 10, 7, c); s.disc(13, 7, 6, null); });
     s.rect(15, 12, 3, 1, '#cfe8f0'); s.set(16, 13, '#cfe8f0'); s.rect(15, 14, 3, 1, '#cfe8f0');
   },
-  foot(s, c = '#f2b98a') {
-    s.part(() => { s.limb(8, 2, 8, 13, 3, 2.2, c); s.rect(6, 13, 10, 4, c); });
+  foot(s, c = '#d83a3a') { // Bein von der Seite mit Sneaker (c = Schuhfarbe)
+    drawPixelGrid(s, LEG_GRID, { p: '#2f6fed', P: '#1f4fb0', s: '#f2b98a', S: '#cf8a5a', h: '#f8d2ac', k: '#f2f2f2',
+      c, l: '#ffffff', w: '#e6e6e6' });
   },
   flask(s, c = '#7fd3ff') {
     s.part(() => {
@@ -213,15 +326,8 @@ const ICON_DRAW = {
       for (let j = 0; j < 8; j++) s.rect(3 + j, 10 + j, 14 - 2 * j, 1, c);
     });
   },
-  trophy(s, c = '#ffd34d') {
-    s.part(() => {
-      s.rect(5, 3, 10, 6, c);
-      s.disc(10, 9, 5, c);
-      s.rect(2, 4, 3, 1, c); s.rect(2, 4, 1, 4, c); s.rect(2, 7, 3, 1, c);
-      s.rect(15, 4, 3, 1, c); s.rect(17, 4, 1, 4, c); s.rect(15, 7, 3, 1, c);
-      s.rect(9, 13, 2, 3, c);
-      s.rect(6, 16, 8, 2, '#8a5a2b');
-    });
+  trophy(s, c = '#ffd34d') { // Pokal mit Henkeln, Stiel und Holzsockel
+    drawPixelGrid(s, TROPHY_GRID, { g: c, G: darken(c, 0.78), h: lighten(c, 0.55), b: '#6b4423', B: '#8a5a2b', p: '#d9d2c0' });
   },
   // Römische Eins „I“ in Gold mit Serifen – für „Erste Wiederholung“
   roman1(s, c = '#ffd34d') {
@@ -249,10 +355,9 @@ const ICON_DRAW = {
     drawRing(s, 10, 10, 5, darken(c));
     s.rect(9, 7, 2, 6, darken(c));
   },
-  bag(s) {
-    s.part(() => { s.disc(10, 12, 6, '#c9a227'); s.rect(8, 4, 4, 3, '#c9a227'); });
-    s.rect(7, 6, 6, 1, '#8a5a2b');
-    s.rect(9, 9, 2, 6, '#8a5a2b'); s.rect(8, 10, 4, 1, '#8a5a2b'); s.rect(8, 13, 4, 1, '#8a5a2b');
+  bag(s) { // ovaler Geldsack, zugebunden, mit $-Zeichen
+    drawPixelGrid(s, BAG_GRID, { b: '#d9a72a', B: '#b07f14', h: '#f5d77a', r: '#7a5226' });
+    drawPixelGrid(s, DOLLAR_GRID, { d: '#5a3a0a' });
   },
   clock(s) {
     s.part(() => s.disc(10, 10, 7, '#f2f2f2'));
@@ -293,12 +398,32 @@ const ICON_DRAW = {
       s.disc(14, 10, 4, '#3fa56f');
     });
   },
-  arrows(s, c = '#4aa3df') {
+  arrows(s, c = '#4aa3df') { // Kreis aus zwei Pfeilen (im Uhrzeigersinn) – berechnet, damit er schön rund ist
+    const cx = 9.5, cy = 9.5, rIn = 5, rOut = 7.3, mid = (rIn + rOut) / 2;
+    const deg = Math.PI / 180;
+    // Bögen: [Start, Ende] in Grad, 0° = rechts, im Uhrzeigersinn (y zeigt nach unten)
+    const arcs = [[235, 350], [55, 170]];
+    const inArc = a => arcs.some(([a0, a1]) => (a >= a0 && a <= a1) || (a + 360 >= a0 && a + 360 <= a1));
+    // Pfeilspitze am Ende jedes Bogens: Dreieck, das tangential im Uhrzeigersinn zeigt
+    const heads = arcs.map(([, a1]) => {
+      const e = a1 * deg, tip = (a1 + 30) * deg;
+      return [[cx + Math.cos(e) * (rIn - 1.6), cy + Math.sin(e) * (rIn - 1.6)],
+              [cx + Math.cos(e) * (rOut + 1.6), cy + Math.sin(e) * (rOut + 1.6)],
+              [cx + Math.cos(tip) * mid, cy + Math.sin(tip) * mid]];
+    });
+    const inTri = (x, y, [a, b, t]) => {
+      const sgn = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+      const d1 = sgn([x, y], a, b), d2 = sgn([x, y], b, t), d3 = sgn([x, y], t, a);
+      return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    };
     s.part(() => {
-      drawRing(s, 10, 10, 6.5, c); drawRing(s, 10, 10, 5.8, c);
-      s.disc(16, 6, 2.2, null); s.disc(4, 14, 2.2, null);
-      s.rect(13, 2, 4, 2, c); s.rect(16, 2, 2, 4, c);
-      s.rect(3, 16, 4, 2, c); s.rect(2, 14, 2, 4, c);
+      for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
+        const px = x + 0.5, py = y + 0.5, d = Math.hypot(px - cx, py - cy);
+        let a = Math.atan2(py - cy, px - cx) / deg; if (a < 0) a += 360;
+        if ((d >= rIn && d <= rOut && inArc(a)) || heads.some(h => inTri(px, py, h))) {
+          s.set(x, y, d < mid - 0.6 ? lighten(c, 0.35) : c);
+        }
+      }
     });
   },
   brush(s) {
@@ -327,16 +452,8 @@ const ICON_DRAW = {
     for (const [x, y] of [[10, 3], [3, 8], [17, 8], [5, 4], [15, 4]]) s.limb(10, 13, x, y, 0.6, 0.6, '#ffd34d');
     s.part(() => s.rect(1, 15, 18, 4, '#2f8fd8'));
   },
-  hourglass(s) {
-    s.part(() => {
-      s.rect(4, 1, 12, 2, '#8a5a2b');
-      s.rect(4, 17, 12, 2, '#8a5a2b');
-      for (let j = 0; j < 7; j++) {
-        s.rect(5 + j, 3 + j, 10 - 2 * j, 1, '#cfe8f0');
-        s.rect(5 + j, 16 - j, 10 - 2 * j, 1, '#cfe8f0');
-      }
-      s.recolor(0, 13, 20, 4, '#ffd34d');
-    });
+  hourglass(s) { // Sanduhr: zwei Glaskolben, die sich in der Mitte treffen, Sand rieselt durch
+    drawPixelGrid(s, HOURGLASS_GRID, { w: '#a0703a', W: '#7a5226', g: '#9fd3f0', i: '#e3f4fb', s: '#ffd34d', S: '#e0a800' });
   },
   dna(s) {
     s.part(() => {
