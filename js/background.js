@@ -99,7 +99,7 @@ function gymLayout(W) {
     xwide: zone >= 85,      // zweites Laufband, Kettlebell-Swinger
     lamps: Array.from({ length: lampCount }, (_, i) => Math.round((i + 0.5) * W / lampCount) - 4),
     // Uhr: bei Platz zwischen Spiegel und Poster, sonst unter dem GYM-Schild
-    clock: wide ? { x: Math.round((cx + 32 + W - 20) / 2), y: 20, r: 5 } : { x: 13, y: 29, r: 4.5 },
+    clock: wide ? { x: Math.round((cx + 32 + W - 20) / 2), y: 20, r: 6 } : { x: 13, y: 30, r: 5 },
   };
 }
 
@@ -314,8 +314,10 @@ function buildGymBack(L, theme = 'classic', night = false) {
   // Ziffernblatt der Wanduhr (Zeiger kommen in drawGymFrame dazu)
   const c = L.clock;
   s.part(() => {
-    s.disc(c.x, c.y, c.r, '#e6e6e6');
-    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) s.set(c.x + dx * (c.r - 1), c.y + dy * (c.r - 1), '#9aa1ab');
+    // Radien knapp unter ganzen Zahlen → runder Kreis ohne einzelne Pixel, die oben/unten/seitlich herausstehen
+    s.disc(c.x, c.y, c.r - 0.4, '#9aa1ab');  // Metallrand
+    s.disc(c.x, c.y, c.r - 1.4, '#eeeeee');  // Ziffernblatt
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) s.set(c.x + dx * (c.r - 2), c.y + dy * (c.r - 2), '#c3c8cf'); // 12 / 3 / 6 / 9
   });
   return spriteToCanvas(s);
 }
@@ -616,17 +618,29 @@ function miniPerson(ctx, x, feetY, c, { step = 0, armL = 0, armR = 0, dumbbells 
   px(-1, -15, 3, 1, c.hair);
 }
 
+// Zeiger als saubere 1-Pixel-Linien (Bresenham) – vorher wurden halbe Schritte gerundet, das gab Klumpen.
+// Stunden kurz, Minuten lang, die Sekunde ist nur ein roter Punkt, der am Rand entlangwandert.
 function drawClockHands(ctx, c, t) {
-  const hand = (frac, len, color) => {
+  const line = (frac, len, color) => {
     const a = frac * Math.PI * 2;
+    let x0 = c.x, y0 = c.y;
+    const x1 = Math.round(c.x + Math.sin(a) * len), y1 = Math.round(c.y - Math.cos(a) * len);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
     ctx.fillStyle = color;
-    for (let i = 0; i <= len; i += 0.5) {
-      ctx.fillRect(Math.round(c.x + Math.sin(a) * i), Math.round(c.y - Math.cos(a) * i), 1, 1);
+    for (;;) {
+      ctx.fillRect(x0, y0, 1, 1);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
     }
   };
-  hand(((t.h % 12) + t.m / 60) / 12, c.r - 2.6, '#222222'); // Stunden
-  hand((t.m + t.s / 60) / 60, c.r - 1.3, '#222222');         // Minuten
-  hand(t.s / 60, c.r - 1.3, '#d83a3a');                      // Sekunden
+  line((t.m + t.s / 60) / 60, c.r - 2, '#30353d');            // Minuten
+  line(((t.h % 12) + t.m / 60) / 12, (c.r - 2) * 0.6, '#111111'); // Stunden
+  const sa = t.s / 60 * Math.PI * 2;                           // Sekunden: Punkt am Rand
+  ctx.fillStyle = '#d83a3a';
+  ctx.fillRect(Math.round(c.x + Math.sin(sa) * (c.r - 2)), Math.round(c.y - Math.cos(sa) * (c.r - 2)), 1, 1);
 }
 
 // --- Animation ------------------------------------------------------------
